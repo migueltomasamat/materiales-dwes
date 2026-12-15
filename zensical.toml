@@ -52,7 +52,7 @@ nav = [
 ]
 
 extra_css = ["stylesheets/extra.css"]
-extra_javascript = ["javascripts/criterios-filter.js", "javascripts/anatomy-embed.js"]
+extra_javascript = ["javascripts/criterios-filter.js", "javascripts/anatomy-embed.js", "javascripts/toc-toggle.js"]
 
 [project.theme]
 language = "es"

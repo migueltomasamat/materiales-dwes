@@ -204,14 +204,108 @@
   border: 0;
 }
 
-/* Figuras interactivas Anatomy */
+/* Figuras interactivas Anatomy a ancho completo + pantalla completa */
+.anatomy-wrap {
+  position: relative;
+  width: 100%;
+  margin: 1.25rem 0;
+}
+
+.anatomy-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.4rem;
+}
+
+.anatomy-fs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.65rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.3rem;
+  background: var(--md-code-bg-color);
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.anatomy-fs-btn:hover {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
 .anatomy-embed {
   display: block;
   width: 100%;
-  max-width: 780px;
-  height: 620px;
-  margin: 1.25rem auto;
+  max-width: none;
+  height: 680px;
+  margin: 0;
   border: 0;
   background: transparent;
   overflow: hidden;
+}
+
+.anatomy-wrap:fullscreen,
+.anatomy-wrap.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 1rem 1.5rem 1.5rem;
+  background: var(--md-default-bg-color);
+  box-sizing: border-box;
+}
+
+.anatomy-wrap:fullscreen .anatomy-embed,
+.anatomy-wrap.is-expanded .anatomy-embed {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100% !important;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+body.anatomy-lock-scroll {
+  overflow: hidden;
+}
+
+/* Botón para ocultar/mostrar la tabla de contenidos en escritorio */
+.dwes-toc-toggle {
+  display: none;
+}
+
+.dwes-toc-toggle svg {
+  fill: none !important;
+  stroke: currentColor;
+}
+
+@media screen and (min-width: 60em) {
+  .md-grid {
+    max-width: 78rem;
+  }
+
+  .dwes-toc-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dwes-toc-toggle[hidden] {
+    display: none;
+  }
+
+  html.dwes-toc-hidden .md-sidebar--secondary {
+    display: none !important;
+  }
+
+  html.dwes-toc-hidden .md-content {
+    max-width: 100%;
+  }
 }
