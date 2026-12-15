@@ -34,7 +34,7 @@ Materiales complementarios, guías de herramientas y referencias útiles para el
 
     Libros y publicaciones recomendadas para profundizar.
 
-    [:lucide-arrow-right: Ver bibliografía](bibliografia.md)
+    [:lucide-arrow-right: Ver bibliografía](bibliografia/index.md)
 
 -   :lucide-bookmark:{ .lg .middle } **Referencias**
 

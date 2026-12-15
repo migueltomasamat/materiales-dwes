@@ -12,6 +12,25 @@ nav = [
   { "Guía del módulo" = [
     "guia/index.md",
     { "Guía didáctica" = "guia/guia-didactica.md" },
+    { "Resultados de aprendizaje" = [
+      "guia/resultados-aprendizaje/index.md",
+      { "RA1" = "guia/resultados-aprendizaje/ra1.md" },
+      { "RA2" = "guia/resultados-aprendizaje/ra2.md" },
+      { "RA3" = "guia/resultados-aprendizaje/ra3.md" },
+      { "RA4" = "guia/resultados-aprendizaje/ra4.md" },
+      { "RA5" = "guia/resultados-aprendizaje/ra5.md" },
+      { "RA6" = "guia/resultados-aprendizaje/ra6.md" },
+      { "RA7" = "guia/resultados-aprendizaje/ra7.md" },
+      { "RA8" = "guia/resultados-aprendizaje/ra8.md" },
+      { "RA9" = "guia/resultados-aprendizaje/ra9.md" },
+    ] },
+    { "Instrumentos de evaluación" = [
+      "guia/instrumentos/index.md",
+      { "Pruebas objetivas" = "guia/instrumentos/pruebas-objetivas.md" },
+      { "Observación directa" = "guia/instrumentos/observacion-directa.md" },
+      { "Actividades entregables" = "guia/instrumentos/actividades-entregables.md" },
+      { "Exposiciones" = "guia/instrumentos/exposiciones.md" },
+    ] },
     { "Profesor y contacto" = "guia/profesor.md" },
   ] },
   { "Temario" = [
@@ -43,11 +62,20 @@ nav = [
     { "Manuales adicionales" = "recursos/manuales.md" },
     { "Repositorios de código" = "recursos/repositorios.md" },
     { "Vídeos explicativos" = "recursos/videos.md" },
-    { "Bibliografía del módulo" = "recursos/bibliografia.md" },
+    { "Bibliografía del módulo" = [
+      "recursos/bibliografia/index.md",
+      { "Paraninfo (2024)" = "recursos/bibliografia/paraninfo-2024.md" },
+      { "Editex (2024)" = "recursos/bibliografia/editex-2024.md" },
+      { "McGraw Hill (2024)" = "recursos/bibliografia/mcgraw-hill-2024.md" },
+      { "Paraninfo (2026)" = "recursos/bibliografia/paraninfo-2026.md" },
+    ] },
     { "Referencias" = "recursos/referencias.md" },
     { "Enlaces interesantes" = "recursos/enlaces.md" },
   ] },
 ]
+
+extra_css = ["stylesheets/extra.css"]
+extra_javascript = ["javascripts/criterios-filter.js"]
 
 [project.theme]
 language = "es"

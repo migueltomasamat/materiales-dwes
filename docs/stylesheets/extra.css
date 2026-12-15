@@ -1,0 +1,186 @@
+/* Miniaturas de portadas de libros en tablas */
+.book-cover-thumb {
+  width: 56px;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  display: block;
+}
+
+.book-cover-detail {
+  max-width: 240px;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+}
+
+/* Filtro interactivo de Criterios de Evaluación por RA */
+.ce-filter-widget {
+  margin: 1rem 0 1.5rem;
+}
+
+.ce-filter-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+  background: var(--md-code-bg-color);
+  margin-bottom: 0.9rem;
+}
+
+.ce-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ce-pill {
+  appearance: none;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  line-height: 1.3;
+}
+
+.ce-pill:hover {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
+.ce-pill.is-active {
+  background: var(--md-primary-fg-color);
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+.ce-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ce-search-input {
+  flex: 1 1 220px;
+  max-width: 340px;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 0.3rem;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+
+.ce-search-input:focus {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 1px;
+}
+
+.ce-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+}
+
+.ce-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.3rem;
+  background: var(--md-default-bg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  font-weight: 500;
+}
+
+.ce-badge strong {
+  color: var(--md-primary-fg-color);
+}
+
+.ce-ra-banner {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 4px solid var(--md-primary-fg-color);
+  background: var(--md-code-bg-color);
+  border-radius: 0 0.3rem 0.3rem 0;
+  font-size: 0.76rem;
+}
+
+.ce-table-wrap {
+  overflow-x: auto;
+}
+
+.ce-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+}
+
+.ce-table th,
+.ce-table td {
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  vertical-align: middle;
+}
+
+.ce-table thead th {
+  text-align: left;
+  font-weight: 700;
+  background: var(--md-code-bg-color);
+}
+
+.ce-table th.num,
+.ce-table td.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ce-table tfoot td {
+  font-weight: 700;
+  background: var(--md-code-bg-color);
+  border-top: 2px solid var(--md-default-fg-color--lighter);
+}
+
+.ce-ra-tag {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--md-code-bg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ce-code {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ce-empty-row td {
+  text-align: center;
+  padding: 1.2rem;
+  color: var(--md-default-fg-color--light);
+}
+
+@media print {
+  .ce-filter-controls,
+  .ce-ra-banner {
+    display: none !important;
+  }
+  .ce-table tbody tr {
+    display: table-row !important;
+  }
+}
