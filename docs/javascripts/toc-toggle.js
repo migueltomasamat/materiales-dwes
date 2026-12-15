@@ -54,12 +54,7 @@
         // Notify embedded figures to recalculate height for the new column width
         window.dispatchEvent(new Event("resize"));
       });
-      const searchToggle = header.querySelector('label[for="__search"], .md-search');
-      if (searchToggle) {
-        header.insertBefore(btn, searchToggle);
-      } else {
-        header.appendChild(btn);
-      }
+      header.appendChild(btn);
     }
     return btn;
   }
