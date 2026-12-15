@@ -206,7 +206,7 @@ A lo largo del curso iremos creando distintos contenedores con los servicios nec
     services:
       # Apache + PHP
       apache_php:
-        image: php:8.4-apache
+        image: php:8.6-apache
         # Volumen para almacenar nuestro código
         volumes:
           - ./src/:/var/www/html
@@ -231,7 +231,7 @@ A lo largo del curso iremos creando distintos contenedores con los servicios nec
           - php # enlazamos nginx con php
 
       php:
-        image: php:8.0-fpm
+        image: php:8.6-fpm
         working_dir: /var/www/php
         volumes:
           - ./src:/var/www/php
@@ -332,134 +332,104 @@ Para desarrollar los proyectos del curso configuraremos un entorno propio con **
     === ".docker/Dockerfile"
 
         ```dockerfile
-        FROM php:8.3-apache
+        FROM php:8.6-apache
 
         RUN a2enmod rewrite
 
-        RUN apt-get update && apt-get upgrade -y && apt-get install -y \
-              procps \
-              nano \
+        RUN apt-get update && apt-get install -y --no-install-recommends \
               git \
               unzip \
-              git-core \
               curl \
-              build-essential \
-              openssl \
-              libssl-dev \
-              libicu-dev \
-              zlib1g-dev \
-              libxml2 \
-              libxml2-dev \
-              libreadline-dev \
-              supervisor \
-              cron \
+              nano \
               sudo \
-              libzip-dev \
-              && docker-php-ext-configure pdo_mysql --with-pdo-mysql=mysqlnd \
-              && docker-php-ext-configure mysqli \
-              && docker-php-ext-configure intl \
-              && docker-php-ext-install \
-              pdo \
-              mysqli \
-              pdo_mysql \
-              sockets \
-              intl \
-              opcache \
-              zip \
-              && rm -rf /tmp/* \
-              && rm -rf /var/list/apt/* \
-              && rm -rf /var/lib/apt/lists/* \
-              && apt-get clean
+              && rm -rf /var/lib/apt/lists/*
+
+        # Instalador de extensiones compatible con PHP 8.6 (reemplaza a pecl;
+        # OPcache ya viene integrado en el núcleo desde PHP 8.5)
+        COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
+        RUN install-php-extensions pdo_mysql mysqli sockets intl zip xdebug
 
         WORKDIR /var/www/html
 
         # Creamos un usuario no administrador que coincida con el usuario de nuestro
         # sistema para evitar problemas con los permisos de archivos
-        ARG USERNAME
-        ARG USER_UID
-        ARG USER_GID
+        ARG USERNAME=app
+        ARG USER_UID=1000
+        ARG USER_GID=1000
 
         RUN groupadd --gid $USER_GID $USERNAME \
             && useradd --uid $USER_UID --gid $USER_GID -m $USERNAME \
-            && echo $USERNAME ALL=\(root\) NOPASSWD:ALL > /etc/sudoers.d/$USERNAME \
-            && chmod 0440 /etc/sudoers.d/$USERNAME
+            && echo "$USERNAME ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/$USERNAME \
+            && chmod 0440 /etc/sudoers.d/$USERNAME \
+            && usermod -aG www-data $USERNAME
 
-        RUN usermod -aG www-data $USERNAME
-
-        # Instalación de Composer
-        COPY --from=composer:2.8.11 /usr/bin/composer /usr/local/bin/composer
-
-        # Instalación de Xdebug
-        RUN pecl install xdebug && docker-php-ext-enable xdebug
-
-        # Instalación de PHPUnit
-        RUN composer global require phpunit/phpunit && ln -s /var/www/html/vendor/bin/phpunit /usr/local/bin/phpunit
+        # Instalación de Composer 2
+        COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
         ```
+
+        !!! note "PHP 8.6 y PHPUnit"
+            En las imágenes oficiales de **PHP 8.6**, `OPcache` ya viene compilado en el núcleo (no hace falta instalarlo) y `pecl` ha sido retirado en favor de herramientas como `install-php-extensions` o `pie`. Por su parte, **PHPUnit** se instala por proyecto como dependencia de desarrollo mediante `composer require --dev phpunit/phpunit`.
 
     === "docker-compose.yml"
 
         ```yaml
         services:
-          # Apache + PHP
-          proyecto1php:
+          # Apache + PHP 8.6
+          app:
             build:
               context: ./.docker
               dockerfile: Dockerfile
               args:
-                - USERNAME=${USUARIO:-app}
-                - USER_UID=${USUARIO_UID:-1000}
-                - USER_GID=${USUARIO_GID:-1000}
-            container_name: containerphp
+                USERNAME: ${USUARIO:-app}
+                USER_UID: ${USUARIO_UID:-1000}
+                USER_GID: ${USUARIO_GID:-1000}
+            container_name: dwes_php
             user: ${USUARIO:-app}:${USUARIO_GID:-1000}
 
             # Volúmenes para código fuente y configuración
             volumes:
               - ./src:/var/www/html
-              - .docker/apache/apache.conf:/etc/apache2/sites-enabled/000-default.conf
-              - .docker/php/php.ini:/usr/local/etc/php/php.ini
-              - .docker/xdebug/debug.ini:/usr/local/etc/php/conf.d/debug.ini
+              - ./.docker/apache/apache.conf:/etc/apache2/sites-enabled/000-default.conf
+              - ./.docker/php/php.ini:/usr/local/etc/php/php.ini
+              - ./.docker/xdebug/debug.ini:/usr/local/etc/php/conf.d/debug.ini
 
             ports:
               - 8080:80
-            expose:
-              - 80
             networks:
-              - proyecto1
-            links:
+              - dwes_net
+            depends_on:
               - mariadb
               - mongo
             extra_hosts:
               - "host.docker.internal:host-gateway"
 
           mariadb:
-            image: mariadb:latest
+            image: mariadb:11
             volumes:
               - mariadb_data:/var/lib/mysql
             ports:
               - 3310:3306
             networks:
-              - proyecto1
+              - dwes_net
             environment:
-              MARIADB_ROOT_PASSWORD: toor
-              MARIADB_DATABASE: proyecto1
-              MARIADB_USER: miguela
-              MARIADB_PASSWORD: aleugim
-            command: --default-authentication-plugin=mysql_native_password
+              MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_pass}
+              MARIADB_DATABASE: ${DB_DATABASE:-dwes}
+              MARIADB_USER: ${DB_USER:-dwes_user}
+              MARIADB_PASSWORD: ${DB_PASSWORD:-dwes_pass}
 
           mongo:
-            image: mongo:7.0-jammy
+            image: mongo:7
             restart: on-failure
             environment:
-              MONGO_INITDB_ROOT_USERNAME: root
-              MONGO_INITDB_ROOT_PASSWORD: example
+              MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-root}
+              MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-mongo_pass}
             networks:
-              - proyecto1
+              - dwes_net
             ports:
               - 27018:27017
 
         networks:
-          proyecto1:
-            name: proyecto1
+          dwes_net:
             driver: bridge
 
         volumes:
@@ -496,24 +466,26 @@ Nuestro primer ejemplo será un *Hola Mundo* en PHP. Si guardamos el archivo com
 
 [Xdebug](https://xdebug.org) es una herramienta de depuración y análisis para PHP. Proporciona detección mejorada de errores, trazas de pila (*stack traces*), depuración paso a paso en tiempo real y soporte para cobertura en pruebas unitarias.
 
-Para habilitar Xdebug en un contenedor derivado de `php:apache`, añadimos las siguientes instrucciones en nuestro `Dockerfile`:
+Para habilitar Xdebug en un contenedor basado en `php:8.6-apache`, añadimos las siguientes instrucciones en nuestro `Dockerfile`:
 
 ```dockerfile
-RUN pecl install xdebug && docker-php-ext-enable xdebug
+COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
+RUN install-php-extensions xdebug
 
-COPY ./debug.ini "${PHP_INI_DIR}/conf.d"
+COPY ./debug.ini "${PHP_INI_DIR}/conf.d/debug.ini"
 ```
 
-- :lucide-file-code: [Descargar ejemplo completo de `Dockerfile.txt`](../../assets/ud01/Dockerfile.txt)
+- :lucide-file-code: [Descargar `Dockerfile` completo del proyecto (`Dockerfile.txt`)](../../assets/ud01/Dockerfile.txt)
 
-La segunda instrucción copia el archivo `debug.ini` a la carpeta de configuración de PHP dentro del contenedor:
+La última instrucción copia el archivo `debug.ini` a la carpeta de configuración de PHP dentro del contenedor:
 
 ```ini title="debug.ini"
-;zend_extension=debug
-xdebug.mode=develop, debug
+;zend_extension=xdebug
+xdebug.mode=develop,debug
 xdebug.start_with_request=yes
 xdebug.discover_client_host=0
 xdebug.client_host=host.docker.internal
+xdebug.client_port=9003
 ```
 
 En Linux, además, debemos añadir `extra_hosts` dentro de la configuración del servicio PHP en `docker-compose.yml`:
@@ -581,13 +553,13 @@ Tras completar la configuración se genera `composer.json` y se instalan las dep
     "description": "Pruebas con Monolog",
     "type": "project",
     "require": {
-        "monolog/monolog": "^2.1"
+        "monolog/monolog": "^3.0"
     },
     "license": "MIT",
     "authors": [
         {
-            "name": "Aitor Medrano",
-            "email": "a.medrano@edu.gva.es"
+            "name": "Alumnado 2.º DAW",
+            "email": "alumno@ejemplo.edu"
         }
     ]
 }
