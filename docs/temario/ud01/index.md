@@ -26,7 +26,7 @@ Si la página web únicamente contiene HTML + CSS se considera una **página est
 - Utilizar un **lenguaje de servidor** que genere el contenido, ya sea mediante el acceso a una base de datos o a servicios externos.
 - Utilizar **servicios REST** de terceros invocados desde JavaScript.
 
-![Página web dinámica](https://aitor-medrano.github.io/dwes2122/imagenes/01/paginadinamica.png)
+<iframe class="anatomy-embed" src="../../assets/ud01/pagina-dinamica.html" title="Animación interactiva: Página estática vs. Página dinámica" loading="lazy"></iframe>
 
 Las tecnologías empleadas (y los perfiles de desarrollo asociados) para la generación de páginas dinámicas son:
 
