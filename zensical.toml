@@ -1,6 +1,6 @@
 [project]
 site_name = "Desarrollo Web en Entorno Servidor"
-site_description = "Apuntes y materiales docentes de Desarrollo Web en Entorno Servidor (DAW)"
+site_description = "Apuntes y materiales docentes de Desarrollo Web en Entorno Servidor (2.º DAW)"
 site_url = "https://migueltomasamat.github.io/materiales-dwes/"
 
 repo_url = "https://github.com/migueltomasamat/materiales-dwes"
@@ -9,6 +9,44 @@ edit_uri = "edit/main/docs/"
 
 nav = [
   { "Inicio" = "index.md" },
+  { "Guía del módulo" = [
+    "guia/index.md",
+    { "Guía didáctica" = "guia/guia-didactica.md" },
+    { "Profesor y contacto" = "guia/profesor.md" },
+  ] },
+  { "Temario" = [
+    "temario/index.md",
+    { "UD1. Arquitecturas y desarrollo web" = "temario/ud01/index.md" },
+    { "UD2. Introducción a la programación web" = "temario/ud02/index.md" },
+    { "UD3. Programación web avanzada" = "temario/ud03/index.md" },
+    { "UD4. Programación orientada a objetos" = "temario/ud04/index.md" },
+    { "UD5. Persistencia de información" = "temario/ud05/index.md" },
+    { "UD6. Acceso a datos" = "temario/ud06/index.md" },
+    { "UD7. Uso de frameworks" = "temario/ud07/index.md" },
+    { "UD8. Desarrollo de servicios web" = "temario/ud08/index.md" },
+    { "UD9. Creación de aplicaciones web" = "temario/ud09/index.md" },
+  ] },
+  { "Ejercicios" = [
+    "ejercicios/index.md",
+    { "Boletín UD1" = "ejercicios/ud01.md" },
+    { "Boletín UD2" = "ejercicios/ud02.md" },
+    { "Boletín UD3" = "ejercicios/ud03.md" },
+    { "Boletín UD4" = "ejercicios/ud04.md" },
+    { "Boletín UD5" = "ejercicios/ud05.md" },
+    { "Boletín UD6" = "ejercicios/ud06.md" },
+    { "Boletín UD7" = "ejercicios/ud07.md" },
+    { "Boletín UD8" = "ejercicios/ud08.md" },
+    { "Boletín UD9" = "ejercicios/ud09.md" },
+  ] },
+  { "Recursos" = [
+    "recursos/index.md",
+    { "Manuales adicionales" = "recursos/manuales.md" },
+    { "Repositorios de código" = "recursos/repositorios.md" },
+    { "Vídeos explicativos" = "recursos/videos.md" },
+    { "Bibliografía del módulo" = "recursos/bibliografia.md" },
+    { "Referencias" = "recursos/referencias.md" },
+    { "Enlaces interesantes" = "recursos/enlaces.md" },
+  ] },
 ]
 
 [project.theme]
@@ -27,6 +65,8 @@ features = [
   "navigation.instant.prefetch",
   "navigation.path",
   "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
   "navigation.top",
   "navigation.tracking",
   "search.highlight",
