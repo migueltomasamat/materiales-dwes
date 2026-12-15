@@ -58,7 +58,7 @@ Ejemplo de arquitectura en tres capas físicas (*3-tier*):
 - Servidor de aplicaciones
 - Servidor de base de datos
 
-![Arquitectura de tres capas físicas](https://aitor-medrano.github.io/dwes2122/imagenes/01/tier3.png)
+<iframe class="anatomy-embed" src="../../assets/ud01/tier3.html" title="Animación interactiva: Arquitectura de tres capas físicas (3-Tier) y clúster" loading="lazy"></iframe>
 
 ### Clúster en *tiers*
 
@@ -66,7 +66,7 @@ No hay que confundir el número de capas con la cantidad de servidores. Actualme
 
 ### *Layer* (capas lógicas)
 
-![Arquitectura de tres capas lógicas](https://aitor-medrano.github.io/dwes2122/imagenes/01/layer3.png)
+<iframe class="anatomy-embed" src="../../assets/ud01/layer3.html" title="Diagrama interactivo: Arquitectura de tres capas lógicas (3-Layer)" loading="lazy"></iframe>
 
 En cambio, las capas lógicas (*layers*) organizan el código respecto a su funcionalidad:
 
@@ -76,11 +76,11 @@ En cambio, las capas lógicas (*layers*) organizan el código respecto a su func
 
 Como se observa en la siguiente imagen, cada una de las capas se puede implementar con diferentes lenguajes de programación o herramientas:
 
-![Arquitectura de tres capas físicas en tres lógicas](https://aitor-medrano.github.io/dwes2122/imagenes/01/tierlayer.png)
+<iframe class="anatomy-embed" src="../../assets/ud01/tierlayer.html" title="Modelo 3D interactivo: 3 capas físicas (Tier) en 3 capas lógicas (Layer)" loading="lazy"></iframe>
 
 ## MVC (Modelo-Vista-Controlador)
 
-![Funcionamiento del patrón Modelo-Vista-Controlador](https://aitor-medrano.github.io/dwes2122/imagenes/01/mvc.png)
+<iframe class="anatomy-embed" src="../../assets/ud01/mvc.html" title="Animación interactiva: Funcionamiento del patrón Modelo-Vista-Controlador (MVC)" loading="lazy"></iframe>
 
 *Model-View-Controller* o **Modelo-Vista-Controlador (MVC)** es un patrón arquitectónico que separa los datos y la lógica de negocio respecto a la interfaz de usuario y el componente encargado de gestionar los eventos y las comunicaciones.
 
@@ -138,7 +138,7 @@ Las aplicaciones que generan páginas web o APIs en el servidor se programan en 
 
 *Java Enterprise Edition* (actualmente *Jakarta EE*) es la solución Java para el desarrollo de aplicaciones empresariales. Ofrece una arquitectura muy completa, escalable y tolerante a fallos, planteada para grandes sistemas.
 
-![Arquitectura Java EE](https://aitor-medrano.github.io/dwes2122/imagenes/01/javaee.png)
+<iframe class="anatomy-embed" src="../../assets/ud01/javaee.html" title="Esquema interactivo: Arquitectura multicapa Java EE / Jakarta EE" loading="lazy"></iframe>
 
 #### PHP
 
@@ -151,7 +151,7 @@ Las aplicaciones que generan páginas web o APIs en el servidor se programan en 
 
 Su documentación oficial es muy completa: [Manual de PHP en español](https://www.php.net/manual/es/index.php).
 
-![Mapa de tecnologías empleadas en el desarrollo web con características de PHP](https://aitor-medrano.github.io/dwes2122/imagenes/01/php.jpg)
+<iframe class="anatomy-embed" src="../../assets/ud01/php-ecosistema.html" title="Mapa interactivo: Tecnologías web y ecosistema de PHP 8" loading="lazy"></iframe>
 
 #### Lenguajes y *frameworks* de servidor
 
