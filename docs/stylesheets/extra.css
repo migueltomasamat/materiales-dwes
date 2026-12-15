@@ -203,3 +203,15 @@
   height: 100%;
   border: 0;
 }
+
+/* Figuras interactivas Anatomy */
+.anatomy-embed {
+  display: block;
+  width: 100%;
+  max-width: 780px;
+  height: 620px;
+  margin: 1.25rem auto;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}

@@ -17,7 +17,7 @@ Uno o varios clientes acceden a un servidor. Las nuevas arquitecturas sustituyen
 
 En las aplicaciones web, el cliente es el navegador web. El cliente hace la petición (*request*, normalmente mediante el método `GET` a través de los puertos `80`/`443`) y el servidor responde (*response*).
 
-![Arquitectura Cliente Servidor](https://aitor-medrano.github.io/dwes2122/imagenes/01/clienteservidor.png)
+<iframe class="anatomy-embed" src="../../assets/ud01/cliente-servidor.html" title="Animación interactiva del modelo Cliente / Servidor" loading="lazy"></iframe>
 
 ### Página web dinámica
 
