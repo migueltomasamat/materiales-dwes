@@ -79,53 +79,10 @@ Apuntes, guías prácticas y recursos comunes del módulo **Desarrollo Web en En
 | **UD8** | Desarrollo de servicios web | APIs REST, formatos de intercambio, autenticación y consumo | [Apuntes](temario/ud08/index.md) | [Boletín](ejercicios/ud08.md) |
 | **UD9** | Creación de aplicaciones web en servidor | Integración completa, arquitectura y despliegue | [Apuntes](temario/ud09/index.md) | [Boletín](ejercicios/ud09.md) |
 
-## Anuncios y horarios de clase *(prueba)*
+## Anuncios
 
-=== "Anuncios"
+!!! tip "Bienvenidos al curso"
+    Espacio para avisos breves generales del módulo (por ejemplo, inicio de curso o publicación de nuevos bloques de apuntes).
 
-    !!! tip "Bienvenidos al curso"
-        Espacio de prueba para avisos breves generales del módulo (por ejemplo, inicio de curso o publicación de nuevos bloques de apuntes).
-
-    !!! note "Actualización de materiales"
-        Ejemplo de aviso de novedades: añadidos materiales adicionales de `GitHub`, instalación de entorno `LAMP` y actualización de `docker-compose`.
-
-=== "Horarios · DAW2"
-
-    <div class="grid cards" markdown>
-
-    -   :lucide-calendar:{ .lg .middle } **Lunes**
-
-        ---
-
-        :lucide-clock: **19:00 – 20:50**
-
-        Grupo `DAW2`
-
-    -   :lucide-calendar:{ .lg .middle } **Miércoles**
-
-        ---
-
-        :lucide-clock: **15:00 – 16:50**
-
-        Grupo `DAW2`
-
-    -   :lucide-calendar:{ .lg .middle } **Jueves**
-
-        ---
-
-        :lucide-clock: **16:50 – 19:00**
-
-        Grupo `DAW2`
-
-    -   :lucide-calendar:{ .lg .middle } **Viernes**
-
-        ---
-
-        :lucide-clock: **16:50 – 19:00**
-
-        Grupo `DAW2`
-
-    </div>
-
-    !!! note "Nota sobre varios grupos"
-        Al estar dentro de pestañas (`=== "Horarios · DAW2"`), puedes añadir una pestaña por grupo si quieres mostrarlo aquí, o retirar este bloque cuando traslades los horarios a **Aules**.
+!!! note "Actualización de materiales"
+    Añadidos materiales adicionales de `GitHub`, instalación de entorno `LAMP` y actualización de `docker-compose`.
