@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # RA7. Desarrolla servicios web reutilizables y accesibles mediante protocolos web, verificando su funcionamiento.
 
 | Propiedad | Valor |
@@ -24,4 +29,4 @@
 
 ---
 
-[:lucide-arrow-left: Volver a resultados de aprendizaje](index.md) · [Guía didáctica](../guia-didactica.md#resultados-de-aprendizaje)
+[:lucide-arrow-left: Volver a resultados de aprendizaje](index.md) · [Guía didáctica](../index.md#resultados-de-aprendizaje)

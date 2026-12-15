@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # RA4. Desarrolla aplicaciones web embebidas en lenguajes de marcas analizando e incorporando funcionalidades según especificaciones.
 
 | Propiedad | Valor |
@@ -22,4 +27,4 @@
 
 ---
 
-[:lucide-arrow-left: Volver a resultados de aprendizaje](index.md) · [Guía didáctica](../guia-didactica.md#resultados-de-aprendizaje)
+[:lucide-arrow-left: Volver a resultados de aprendizaje](index.md) · [Guía didáctica](../index.md#resultados-de-aprendizaje)

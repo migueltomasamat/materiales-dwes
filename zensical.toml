@@ -9,30 +9,7 @@ edit_uri = "edit/main/docs/"
 
 nav = [
   { "Inicio" = "index.md" },
-  { "Guía del módulo" = [
-    "guia/index.md",
-    { "Guía didáctica" = "guia/guia-didactica.md" },
-    { "Resultados de aprendizaje" = [
-      "guia/resultados-aprendizaje/index.md",
-      { "RA1" = "guia/resultados-aprendizaje/ra1.md" },
-      { "RA2" = "guia/resultados-aprendizaje/ra2.md" },
-      { "RA3" = "guia/resultados-aprendizaje/ra3.md" },
-      { "RA4" = "guia/resultados-aprendizaje/ra4.md" },
-      { "RA5" = "guia/resultados-aprendizaje/ra5.md" },
-      { "RA6" = "guia/resultados-aprendizaje/ra6.md" },
-      { "RA7" = "guia/resultados-aprendizaje/ra7.md" },
-      { "RA8" = "guia/resultados-aprendizaje/ra8.md" },
-      { "RA9" = "guia/resultados-aprendizaje/ra9.md" },
-    ] },
-    { "Instrumentos de evaluación" = [
-      "guia/instrumentos/index.md",
-      { "Pruebas objetivas" = "guia/instrumentos/pruebas-objetivas.md" },
-      { "Observación directa" = "guia/instrumentos/observacion-directa.md" },
-      { "Actividades entregables" = "guia/instrumentos/actividades-entregables.md" },
-      { "Exposiciones" = "guia/instrumentos/exposiciones.md" },
-    ] },
-    { "Profesor y contacto" = "guia/profesor.md" },
-  ] },
+  { "Guía del módulo" = "guia/index.md" },
   { "Temario" = [
     "temario/index.md",
     { "UD1. Arquitecturas y desarrollo web" = "temario/ud01/index.md" },

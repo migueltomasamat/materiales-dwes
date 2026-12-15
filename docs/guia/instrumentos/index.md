@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # Instrumentos de evaluación
 
 Para evaluar la consecución de los [resultados de aprendizaje](../resultados-aprendizaje/index.md) y sus criterios de evaluación se emplean los siguientes instrumentos:
@@ -11,4 +16,4 @@ Para evaluar la consecución de los [resultados de aprendizaje](../resultados-ap
 
 ---
 
-[:lucide-arrow-left: Volver a la guía didáctica](../guia-didactica.md#instrumentos-de-evaluacion)
+[:lucide-arrow-left: Volver a la guía didáctica](../index.md#instrumentos-de-evaluacion)

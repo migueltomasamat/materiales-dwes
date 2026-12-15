@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # RA2. Escribe sentencias ejecutables por un servidor web reconociendo y aplicando procedimientos de integración del código en lenguajes de marcas.
 
 | Propiedad | Valor |
@@ -24,4 +29,4 @@
 
 ---
 
-[:lucide-arrow-left: Volver a resultados de aprendizaje](index.md) · [Guía didáctica](../guia-didactica.md#resultados-de-aprendizaje)
+[:lucide-arrow-left: Volver a resultados de aprendizaje](index.md) · [Guía didáctica](../index.md#resultados-de-aprendizaje)

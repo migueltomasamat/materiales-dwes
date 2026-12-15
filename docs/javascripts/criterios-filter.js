@@ -4,55 +4,46 @@
       peso: 2,
       titulo:
         "RA1. Selecciona las arquitecturas y tecnologías de programación web en entorno servidor, analizando sus capacidades y características propias.",
-      href: "../resultados-aprendizaje/ra1/",
     },
     RA2: {
       peso: 10,
       titulo:
         "RA2. Escribe sentencias ejecutables por un servidor web reconociendo y aplicando procedimientos de integración del código en lenguajes de marcas.",
-      href: "../resultados-aprendizaje/ra2/",
     },
     RA3: {
       peso: 20,
       titulo:
         "RA3. Escribe bloques de sentencias embebidos en lenguajes de marcas, seleccionando y utilizando las estructuras de programación.",
-      href: "../resultados-aprendizaje/ra3/",
     },
     RA4: {
       peso: 15,
       titulo:
         "RA4. Desarrolla aplicaciones web embebidas en lenguajes de marcas analizando e incorporando funcionalidades según especificaciones.",
-      href: "../resultados-aprendizaje/ra4/",
     },
     RA5: {
       peso: 10,
       titulo:
         "RA5. Desarrolla aplicaciones web identificando y aplicando mecanismos para separar el código de presentación de la lógica de negocio.",
-      href: "../resultados-aprendizaje/ra5/",
     },
     RA6: {
       peso: 10,
       titulo:
         "RA6. Desarrolla aplicaciones web de acceso a almacenes de datos, aplicando medidas para mantener la seguridad y la integridad de la información.",
-      href: "../resultados-aprendizaje/ra6/",
     },
     RA7: {
       peso: 15,
       titulo:
         "RA7. Desarrolla servicios web reutilizables y accesibles mediante protocolos web, verificando su funcionamiento.",
-      href: "../resultados-aprendizaje/ra7/",
     },
     RA8: {
       peso: 8,
       titulo:
         "RA8. Genera páginas web dinámicas analizando y utilizando tecnologías y frameworks del servidor web que añadan código al lenguaje de marcas.",
-      href: "../resultados-aprendizaje/ra8/",
     },
     RA9: {
       peso: 10,
       titulo:
         "RA9. Desarrolla aplicaciones web híbridas seleccionando y utilizando tecnologías, frameworks servidor y repositorios heterogéneos de información.",
-      href: "../resultados-aprendizaje/ra9/",
     },
   };
 
@@ -80,6 +71,18 @@
     const globalSumEl = widget.querySelector("[data-ce-global-sum]");
     const footRaSumEl = widget.querySelector("[data-ce-foot-ra]");
     const footGlobalSumEl = widget.querySelector("[data-ce-foot-global]");
+
+    // Resolve each RA link dynamically from the rendered table so it never breaks if the page moves
+    const raHrefMap = {};
+    rows.forEach((row) => {
+      const ra = row.dataset.ra;
+      if (ra && !raHrefMap[ra]) {
+        const tag = row.querySelector(".ce-ra-tag");
+        if (tag && tag.getAttribute("href")) {
+          raHrefMap[ra] = tag.getAttribute("href");
+        }
+      }
+    });
 
     let activeRa = "ALL";
     let query = "";
@@ -124,6 +127,7 @@
       if (banner) {
         if (activeRa !== "ALL" && RA_INFO[activeRa]) {
           const info = RA_INFO[activeRa];
+          const href = raHrefMap[activeRa] || "resultados-aprendizaje/" + activeRa.toLowerCase() + "/";
           banner.hidden = false;
           banner.innerHTML =
             "<strong>" +
@@ -131,7 +135,7 @@
             "</strong> · Peso en el módulo: <strong>" +
             info.peso +
             " %</strong> · <a href=\"" +
-            info.href +
+            href +
             "\">Abrir ficha del " +
             activeRa +
             "</a>";

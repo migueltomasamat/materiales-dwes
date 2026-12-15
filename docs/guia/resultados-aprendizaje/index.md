@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # Resultados de aprendizaje
 
 En el módulo **Desarrollo Web en Entorno Servidor (DWES)** se evalúan **9 resultados de aprendizaje** (66 criterios de evaluación en total). Pulsa en cualquier RA para consultar sus criterios de evaluación desglosados y su unidad didáctica asociada.
@@ -16,4 +21,4 @@ En el módulo **Desarrollo Web en Entorno Servidor (DWES)** se evalúan **9 resu
 | **Total** | **9 resultados de aprendizaje** | **9 unidades didácticas** | **66** | **100 %** |
 
 !!! tip "Consulta filtrada de criterios"
-    En la [Guía didáctica](../guia-didactica.md#criterios-de-evaluacion) dispones de una tabla interactiva con filtro por RA y buscador para consultar todos los criterios y sus pesos en un único lugar.
+    En la [Guía didáctica](../index.md#criterios-de-evaluacion) dispones de una tabla interactiva con filtro por RA y buscador para consultar todos los criterios y sus pesos en un único lugar.

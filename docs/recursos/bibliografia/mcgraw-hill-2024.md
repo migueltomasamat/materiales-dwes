@@ -14,4 +14,4 @@
 
 ---
 
-[:lucide-arrow-left: Volver a bibliografía](index.md) · [Guía didáctica](../../guia/guia-didactica.md#bibliografia-recomendada)
+[:lucide-arrow-left: Volver a bibliografía](index.md) · [Guía didáctica](../../guia/index.md#bibliografia-recomendada)

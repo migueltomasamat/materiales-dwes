@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # RA1. Selecciona las arquitecturas y tecnologías de programación web en entorno servidor, analizando sus capacidades y características propias.
 
 | Propiedad | Valor |
@@ -23,4 +28,4 @@
 
 ---
 
-[:lucide-arrow-left: Volver a resultados de aprendizaje](index.md) · [Guía didáctica](../guia-didactica.md#resultados-de-aprendizaje)
+[:lucide-arrow-left: Volver a resultados de aprendizaje](index.md) · [Guía didáctica](../index.md#resultados-de-aprendizaje)

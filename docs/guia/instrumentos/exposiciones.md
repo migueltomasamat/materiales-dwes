@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # Exposiciones
 
 ## Descripción
@@ -6,4 +11,4 @@ Presentación por parte del alumnado de actividades de investigación y desarrol
 
 ---
 
-[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../guia-didactica.md#instrumentos-de-evaluacion)
+[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../index.md#instrumentos-de-evaluacion)

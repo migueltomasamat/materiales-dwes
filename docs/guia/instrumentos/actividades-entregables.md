@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # Actividades entregables
 
 ## Descripción
@@ -6,4 +11,4 @@ Entrega de actividades, boletines prácticos y proyectos que serán corregidos y
 
 ---
 
-[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../guia-didactica.md#instrumentos-de-evaluacion)
+[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../index.md#instrumentos-de-evaluacion)

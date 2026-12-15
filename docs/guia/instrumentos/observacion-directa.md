@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # Observación directa
 
 ## Descripción
@@ -6,4 +11,4 @@ Observación por parte del profesor del desempeño del estudiante durante las se
 
 ---
 
-[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../guia-didactica.md#instrumentos-de-evaluacion)
+[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../index.md#instrumentos-de-evaluacion)

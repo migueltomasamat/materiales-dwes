@@ -1,3 +1,8 @@
+---
+hide:
+  - navigation
+---
+
 # Miguel Ángel Tomás Amat
 
 Profesor del módulo **Desarrollo Web en Entorno Servidor (DWES)** — 2.º de DAW (*IES Poeta Paco Mollà*).
@@ -19,3 +24,7 @@ Profesor del módulo **Desarrollo Web en Entorno Servidor (DWES)** — 2.º de D
 
 !!! tip "Concertar tutoría"
     Se recomienda avisar previamente por correo electrónico o a través de **Aules** para confirmar disponibilidad.
+
+---
+
+[:lucide-arrow-left: Volver a la guía del módulo](index.md#profesor-y-contacto)

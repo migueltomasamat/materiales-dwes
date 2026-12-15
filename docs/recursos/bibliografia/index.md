@@ -11,4 +11,4 @@ Libros de referencia recopilados para la consulta y ampliación de contenidos. P
 
 ---
 
-[:lucide-arrow-left: Volver a la guía didáctica](../../guia/guia-didactica.md#bibliografia-recomendada)
+[:lucide-arrow-left: Volver a la guía didáctica](../../guia/index.md#bibliografia-recomendada)
