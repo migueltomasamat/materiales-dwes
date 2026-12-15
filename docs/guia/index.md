@@ -54,12 +54,12 @@ Adicionalmente, se emplearán pruebas objetivas y ejercicios autoconclusivos que
 
 Pulsa en la portada o el título de cada libro para consultar su ficha completa (también disponible desde [Recursos → Bibliografía](../recursos/bibliografia/index.md)).
 
-| Portada | Título | Autor/es | Editorial | Año | ISBN |
-| :---: | :--- | :--- | :--- | :---: | :--- |
-| [![Portada Paraninfo 2024](../assets/bibliografia/paraninfo-2024-thumb.png){ .book-cover-thumb }](../recursos/bibliografia/paraninfo-2024.md) | [**Digitalización Aplicada al Sistema Productivo**](../recursos/bibliografia/paraninfo-2024.md) | María Gracia López Olivencia | Paraninfo | 2024 | `978-8413679129` |
-| [![Portada Editex 2024](../assets/bibliografia/editex-2024-thumb.png){ .book-cover-thumb }](../recursos/bibliografia/editex-2024.md) | [**Digitalización Aplicada al Sistema Productivo**](../recursos/bibliografia/editex-2024.md) | Laura Folgado Galache y José Carlos Gallego Cano | Editex | 2024 | `978-8411349321` |
-| [![Portada McGraw Hill 2024](../assets/bibliografia/mcgraw-hill-2024-thumb.png){ .book-cover-thumb }](../recursos/bibliografia/mcgraw-hill-2024.md) | [**Digitalización Aplicada al Sistema Productivo**](../recursos/bibliografia/mcgraw-hill-2024.md) | Cristina Hernando Polo y Javier del Blanco Martínez | McGraw Hill | 2024 | `978-8448642402` |
-| [![Portada Paraninfo 2026](../assets/bibliografia/paraninfo-2026-thumb.png){ .book-cover-thumb }](../recursos/bibliografia/paraninfo-2026.md) | [**Digitalización Aplicada al Sistema Productivo**](../recursos/bibliografia/paraninfo-2026.md) | Fernando Paniagua Martín | Paraninfo | 2026 | `978-8428359092` |
+| Portada | Título | Autor/es | Editorial | Año | Lenguajes | ISBN |
+| :---: | :--- | :--- | :--- | :---: | :--- | :--- |
+| [![Portada Síntesis 2019](../assets/bibliografia/sintesis-2019-thumb.png){ .book-cover-thumb }](../recursos/bibliografia/sintesis-2019.md) | [**Desarrollo web en entorno servidor**](../recursos/bibliografia/sintesis-2019.md) | Xabier Ganzábal García | Síntesis | 2019 | `PHP` | `978-8491713494` |
+| [![Portada Paraninfo 2016](../assets/bibliografia/paraninfo-2016-thumb.png){ .book-cover-thumb }](../recursos/bibliografia/paraninfo-2016.md) | [**Desarrollo Web en entorno servidor**](../recursos/bibliografia/paraninfo-2016.md) | José Luis Berenguel Gómez | Paraninfo | 2016 | `Java` | `978-8428397179` |
+| [![Portada Garceta 2014](../assets/bibliografia/garceta-2014-thumb.jpg){ .book-cover-thumb }](../recursos/bibliografia/garceta-2014.md) | [**Desarrollo Web en entorno servidor**](../recursos/bibliografia/garceta-2014.md) | Juan Luis Vicente Carro | Garceta | 2014 | `Java` | `978-8415452928` |
+| [![Portada Ra-Ma 2012](../assets/bibliografia/ra-ma-2012-thumb.png){ .book-cover-thumb }](../recursos/bibliografia/ra-ma-2012.md) | [**Desarrollo Web en entorno servidor**](../recursos/bibliografia/ra-ma-2012.md) | Juan Manuel Vara Mesa, Marcos López Sanz y otros | Ra-Ma | 2012 | `PHP`, `JSP`, `ASP` | `978-8499641560` |
 
 ## Evaluación
 
