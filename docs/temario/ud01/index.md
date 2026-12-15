@@ -390,7 +390,7 @@ Para desarrollar los proyectos del curso configuraremos un entorno propio con **
             volumes:
               - ./src:/var/www/html
               - ./.docker/apache/apache.conf:/etc/apache2/sites-enabled/000-default.conf
-              - ./.docker/php/php.ini:/usr/local/etc/php/php.ini
+              - ./.docker/php/php.ini:/usr/local/etc/php/conf.d/99-custom.ini
               - ./.docker/xdebug/debug.ini:/usr/local/etc/php/conf.d/debug.ini
 
             ports:
