@@ -42,7 +42,7 @@ Las tecnologías empleadas (y los perfiles de desarrollo asociados) para la gene
 
 A día de hoy, gran parte del desarrollo web está transicionando de una arquitectura web cliente-servidor clásica —donde el cliente realiza llamadas al *backend* que devuelve páginas completas— hacia una arquitectura **SPA** (*Single Page Application*), donde el cliente gana mucho mayor peso y sigue una programación reactiva que accede a servicios remotos REST (comunicándose mediante JSON).
 
-![Arquitectura tradicional vs SPA](https://aitor-medrano.github.io/dwes2122/imagenes/01/01spa.png)
+<iframe class="anatomy-embed" src="../../assets/ud01/spa-vs-tradicional.html" title="Comparativa interactiva: Arquitectura tradicional vs. Single Page Application (SPA)" loading="lazy"></iframe>
 
 ## Arquitectura de 3 capas
 
