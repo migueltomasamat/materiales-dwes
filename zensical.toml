@@ -12,7 +12,14 @@ nav = [
   { "Guía del módulo" = "guia/index.md" },
   { "Temario" = [
     "temario/index.md",
-    { "UD1. Arquitecturas y desarrollo web" = "temario/ud01/index.md" },
+    { "UD1. Arquitecturas y desarrollo web" = [
+      "temario/ud01/index.md",
+      { "1. Arquitecturas web" = "temario/ud01/01-arquitecturas.md" },
+      { "2. Servidores y lenguajes" = "temario/ud01/02-herramientas-y-lenguajes.md" },
+      { "3. Puesta en marcha y Docker" = "temario/ud01/03-entorno-docker.md" },
+      { "4. Xdebug y Composer" = "temario/ud01/04-xdebug-y-composer.md" },
+      { "5. Recursos y actividades" = "temario/ud01/05-recursos-y-actividades.md" },
+    ] },
     { "UD2. Introducción a la programación web" = "temario/ud02/index.md" },
     { "UD3. Programación web avanzada" = "temario/ud03/index.md" },
     { "UD4. Programación orientada a objetos" = "temario/ud04/index.md" },
