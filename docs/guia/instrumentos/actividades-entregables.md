@@ -11,4 +11,4 @@ Entrega de actividades, boletines prácticos y proyectos que serán corregidos y
 
 ---
 
-[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../index.md#instrumentos-de-evaluacion)
+[:lucide-arrow-left: Volver a la guía didáctica](../index.md#instrumentos-de-evaluacion)

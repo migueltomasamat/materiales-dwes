@@ -11,4 +11,4 @@ Exámenes de evaluación destinados a comprobar de forma individual la adquisici
 
 ---
 
-[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../index.md#instrumentos-de-evaluacion)
+[:lucide-arrow-left: Volver a la guía didáctica](../index.md#instrumentos-de-evaluacion)

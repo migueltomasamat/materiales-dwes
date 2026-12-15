@@ -11,4 +11,4 @@ Presentación por parte del alumnado de actividades de investigación y desarrol
 
 ---
 
-[:lucide-arrow-left: Volver a instrumentos de evaluación](index.md) · [Guía didáctica](../index.md#instrumentos-de-evaluacion)
+[:lucide-arrow-left: Volver a la guía didáctica](../index.md#instrumentos-de-evaluacion)

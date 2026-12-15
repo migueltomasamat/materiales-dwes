@@ -599,8 +599,6 @@ Utiliza el filtro por **RA** o el buscador para consultar los criterios de evalu
 
 ### Instrumentos de evaluación
 
-Consulta la tabla resumen o accede al [índice de instrumentos de evaluación](instrumentos/index.md).
-
 | Instrumento | Descripción | Ficha |
 | :--- | :--- | :---: |
 | [**Pruebas objetivas**](instrumentos/pruebas-objetivas.md) | Exámenes de evaluación | [Ver detalle](instrumentos/pruebas-objetivas.md) |
