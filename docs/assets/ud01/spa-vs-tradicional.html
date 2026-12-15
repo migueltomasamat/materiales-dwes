@@ -23,6 +23,7 @@
     --spa-soft: rgba(37, 99, 235, 0.11);
     --ok: #059669;
     --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
     --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
   }
 
@@ -41,6 +42,7 @@
     --spa-soft: rgba(96, 165, 250, 0.15);
     --ok: #34d399;
     --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-fg: #052e16;
     --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
   }
 
@@ -127,6 +129,34 @@
   .act-btn.replay {
     background: var(--card);
     color: var(--fg);
+  }
+
+  .act-btn.play-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+
+  .act-btn.play-all:hover {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .act-btn.play-all[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .act-btn.play-all svg {
+    width: 11px;
+    height: 11px;
+    fill: currentColor;
+    flex-shrink: 0;
   }
 
   /* Two-column comparison stage */
@@ -454,6 +484,10 @@
         <span class="fig-title">Arquitectura tradicional (MPA) vs. Single Page Application (SPA)</span>
       </div>
       <div class="actions" role="group" aria-label="Acciones del usuario a comparar">
+        <button type="button" class="act-btn play-all" id="play-all-btn" aria-pressed="false" title="Reproducir secuencia completa (3 pasos)">
+          <svg id="play-all-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon></svg>
+          <span id="play-all-label">Play</span>
+        </button>
         <button type="button" class="act-btn" data-action="0" aria-pressed="true">1. Carga inicial</button>
         <button type="button" class="act-btn" data-action="1" aria-pressed="false">2. Ir a «Productos»</button>
         <button type="button" class="act-btn" data-action="2" aria-pressed="false">3. Marcar favorito</button>
@@ -645,16 +679,44 @@
   ];
 
   const btns = Array.from(document.querySelectorAll("[data-action]"));
+  const playAllBtn = document.getElementById("play-all-btn");
+  const playAllIcon = document.getElementById("play-all-icon");
+  const playAllLabel = document.getElementById("play-all-label");
   const replayBtn = document.getElementById("replay-btn");
   const footer = document.getElementById("footer-text");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
+  const STEP_PAUSE_MS = 2000;
   let current = 0;
   let timers = [];
+  let seqTimer = null;
+  let isPlayingAll = false;
 
   function clearTimers() {
     timers.forEach((id) => clearTimeout(id));
     timers = [];
+  }
+
+  function setPlayButtonState(playing) {
+    isPlayingAll = playing;
+    playAllBtn.setAttribute("aria-pressed", playing ? "true" : "false");
+    playAllLabel.textContent = playing ? "Parar" : "Play";
+    playAllBtn.title = playing
+      ? "Detener la reproducción automática"
+      : "Reproducir secuencia completa (3 pasos)";
+    playAllIcon.innerHTML = playing
+      ? '<rect x="2" y="2" width="8" height="8" rx="1"></rect>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon>';
+  }
+
+  function stopPlayAll() {
+    if (seqTimer !== null) {
+      clearTimeout(seqTimer);
+      seqTimer = null;
+    }
+    if (isPlayingAll) {
+      setPlayButtonState(false);
+    }
   }
 
   function animatePacket(wireId, pktId, litClass, fromPct, toPct, label) {
@@ -687,7 +749,7 @@
     el.classList.add(cls);
   }
 
-  function runScene(idx) {
+  function runScene(idx, onComplete) {
     clearTimers();
     current = idx;
     const sc = SCENES[idx];
@@ -702,6 +764,7 @@
 
     const delayRes = still.matches ? 0 : 620;
     const delayRender = still.matches ? 0 : 1220;
+    const delayDone = still.matches ? 0 : 1900;
 
     // Phase B: Responses return
     timers.push(setTimeout(() => {
@@ -738,13 +801,47 @@
       }
       syncParent();
     }, delayRender));
+
+    if (typeof onComplete === "function") {
+      timers.push(setTimeout(onComplete, delayDone));
+    }
   }
 
-  btns.forEach((btn) => {
-    btn.addEventListener("click", () => runScene(parseInt(btn.dataset.action, 10)));
+  function playSequenceFrom(idx) {
+    if (!isPlayingAll) return;
+    runScene(idx, () => {
+      if (!isPlayingAll) return;
+      if (idx + 1 < SCENES.length) {
+        seqTimer = setTimeout(() => {
+          seqTimer = null;
+          playSequenceFrom(idx + 1);
+        }, STEP_PAUSE_MS);
+      } else {
+        setPlayButtonState(false);
+      }
+    });
+  }
+
+  playAllBtn.addEventListener("click", () => {
+    if (isPlayingAll) {
+      stopPlayAll();
+      return;
+    }
+    setPlayButtonState(true);
+    playSequenceFrom(0);
   });
 
-  replayBtn.addEventListener("click", () => runScene(current));
+  btns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      stopPlayAll();
+      runScene(parseInt(btn.dataset.action, 10));
+    });
+  });
+
+  replayBtn.addEventListener("click", () => {
+    stopPlayAll();
+    runScene(current);
+  });
 
   function syncParent() {
     if (window.parent === window) return;
