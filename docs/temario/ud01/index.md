@@ -128,7 +128,6 @@ Una herramienta habitual que permite probar una API creando peticiones HTTP conf
 
 - [**Apache HTTP Server**](https://httpd.apache.org/) *(creado en 1995)*: software libre y multiplataforma, sistema de módulos dinámicos (PHP, Python, Perl…) y configuración mediante `.htaccess`.
 - [**Nginx**](https://www.nginx.com/) *(creado en 2004)*: más moderno y con muy buen rendimiento y concurrencia en determinados escenarios.
-- [Comparativa histórica de servidores web en W3Techs](https://w3techs.com/technologies/history_overview/web_server/ms/q)
 
 ### Servidor de aplicaciones
 
@@ -247,23 +246,23 @@ A lo largo del curso iremos creando distintos contenedores con los servicios nec
           - ./.docker/nginx/conf.d:/etc/nginx/conf.d # cargamos la configuración externa
         depends_on:
           - php # enlazamos nginx con php
-
+    
       php:
         image: php:8.6-fpm
         working_dir: /var/www/php
         volumes:
           - ./src:/var/www/php
     ```
-
+    
     En el caso de Nginx, además de la carpeta `src` para el código fuente, debemos crear el fichero `.docker/nginx/conf.d/php.conf` para que Nginx pueda comunicarse con el contenedor de PHP-FPM:
-
+    
     ```nginx title=".docker/nginx/conf.d/php.conf"
     server {
         listen 80 default_server;
         listen [::]:80 default_server;
         root   /var/www/php;
         index  index.php;
-
+    
         location ~* \.php$ {
             fastcgi_pass   php:9000;
             include        fastcgi_params;
@@ -334,7 +333,7 @@ En los ordenadores del aula ya está instalado, pero para trabajar en casa convi
 === "Linux"
 
     En distribuciones basadas en Ubuntu/Debian puedes instalar **Docker Engine + plugin Compose** directamente desde el repositorio oficial (sin sobrecarga gráfica) o bien el paquete `.deb` de **Docker Desktop**:
-
+    
     1. Sigue la guía oficial de repositorio apt en [docs.docker.com/engine/install](https://docs.docker.com/engine/install/).
     2. Añade tu usuario al grupo `docker` para no tener que anteponer `sudo` a cada comando:
        ```bash
@@ -383,12 +382,12 @@ Para desarrollar los proyectos del curso configuraremos un entorno propio con **
 !!! example "Configuración de Docker para el proyecto"
 
     === ".docker/Dockerfile"
-
+    
         ```dockerfile
         FROM php:8.6-apache
-
+    
         RUN a2enmod rewrite
-
+    
         RUN apt-get update && apt-get install -y --no-install-recommends \
               git \
               unzip \
@@ -396,35 +395,35 @@ Para desarrollar los proyectos del curso configuraremos un entorno propio con **
               nano \
               sudo \
               && rm -rf /var/lib/apt/lists/*
-
+    
         # Instalador de extensiones compatible con PHP 8.6 (reemplaza a pecl;
         # OPcache ya viene integrado en el núcleo desde PHP 8.5)
         COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
         RUN install-php-extensions pdo_mysql mysqli sockets intl zip xdebug
-
+    
         WORKDIR /var/www/html
-
+    
         # Creamos un usuario no administrador que coincida con el usuario de nuestro
         # sistema para evitar problemas con los permisos de archivos
         ARG USERNAME=app
         ARG USER_UID=1000
         ARG USER_GID=1000
-
+    
         RUN groupadd --gid $USER_GID $USERNAME \
             && useradd --uid $USER_UID --gid $USER_GID -m $USERNAME \
             && echo "$USERNAME ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/$USERNAME \
             && chmod 0440 /etc/sudoers.d/$USERNAME \
             && usermod -aG www-data $USERNAME
-
+    
         # Instalación de Composer 2
         COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
         ```
-
+    
         !!! note "PHP 8.6 y PHPUnit"
             En las imágenes oficiales de **PHP 8.6**, `OPcache` ya viene compilado en el núcleo (no hace falta instalarlo) y `pecl` ha sido retirado en favor de herramientas como `install-php-extensions` o `pie`. Por su parte, **PHPUnit** se instala por proyecto como dependencia de desarrollo mediante `composer require --dev phpunit/phpunit`.
-
+    
     === "docker-compose.yml"
-
+    
         ```yaml
         services:
           # Apache + PHP 8.6
@@ -438,14 +437,14 @@ Para desarrollar los proyectos del curso configuraremos un entorno propio con **
                 USER_GID: ${USUARIO_GID:-1000}
             container_name: dwes_php
             user: ${USUARIO:-app}:${USUARIO_GID:-1000}
-
+    
             # Volúmenes para código fuente y configuración
             volumes:
               - ./src:/var/www/html
               - ./.docker/apache/apache.conf:/etc/apache2/sites-enabled/000-default.conf
               - ./.docker/php/php.ini:/usr/local/etc/php/conf.d/99-custom.ini
               - ./.docker/xdebug/debug.ini:/usr/local/etc/php/conf.d/debug.ini
-
+    
             ports:
               - 8080:80
             networks:
@@ -455,7 +454,7 @@ Para desarrollar los proyectos del curso configuraremos un entorno propio con **
               - mongo
             extra_hosts:
               - "host.docker.internal:host-gateway"
-
+    
           mariadb:
             image: mariadb:11
             volumes:
@@ -469,7 +468,7 @@ Para desarrollar los proyectos del curso configuraremos un entorno propio con **
               MARIADB_DATABASE: ${DB_DATABASE:-dwes}
               MARIADB_USER: ${DB_USER:-dwes_user}
               MARIADB_PASSWORD: ${DB_PASSWORD:-dwes_pass}
-
+    
           mongo:
             image: mongo:7
             restart: on-failure
@@ -480,11 +479,11 @@ Para desarrollar los proyectos del curso configuraremos un entorno propio con **
               - dwes_net
             ports:
               - 27018:27017
-
+    
         networks:
           dwes_net:
             driver: bridge
-
+    
         volumes:
           mariadb_data:
         ```
