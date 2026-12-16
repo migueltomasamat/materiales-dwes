@@ -7,7 +7,17 @@
   display: block;
 }
 
-/* Encabezado diferenciado en tablas Markdown */
+/* Tablas Markdown a ancho completo y encabezado diferenciado */
+.md-typeset__table {
+  display: block;
+  width: 100%;
+}
+
+.md-typeset table:not([class]) {
+  display: table;
+  width: 100%;
+}
+
 .md-typeset table:not([class]) thead tr {
   background-color: #1e3a5f;
   color: #ffffff;
