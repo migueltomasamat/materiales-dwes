@@ -623,7 +623,7 @@ $inmueble-><span class="fn">ofertas</span>()-><span class="fn">attach</span>($us
   playBtn.addEventListener('click', startPlay);
 
   function notifyHeight() {
-    const h = Math.ceil(document.documentElement.scrollHeight);
+    const h = Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) + 4;
     window.parent.postMessage({ type: 'anatomy-resize', id: 'ud07-eloquent-relaciones', height: h }, '*');
   }
   window.addEventListener('message', (e) => {
@@ -632,7 +632,7 @@ $inmueble-><span class="fn">ofertas</span>()-><span class="fn">attach</span>($us
       notifyHeight();
     }
   });
-  new ResizeObserver(notifyHeight).observe(document.body);
+  new ResizeObserver(notifyHeight).observe(document.querySelector('.wrap'));
   render(0);
 })();
 </script>

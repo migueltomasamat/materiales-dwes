@@ -426,7 +426,7 @@ $table-><span class="fn">index</span>([<span class="str">'ciudad_id'</span>, <sp
   playBtn.addEventListener('click', startPlay);
 
   function notifyHeight() {
-    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-datos-cap-bi', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-datos-cap-bi', height: Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) + 4 }, '*');
   }
   window.addEventListener('message', (e) => {
     if (e.data && e.data.type === 'anatomy-theme') {
@@ -434,7 +434,7 @@ $table-><span class="fn">index</span>([<span class="str">'ciudad_id'</span>, <sp
       notifyHeight();
     }
   });
-  new ResizeObserver(notifyHeight).observe(document.body);
+  new ResizeObserver(notifyHeight).observe(document.querySelector('.wrap'));
   render(0);
 })();
 </script>

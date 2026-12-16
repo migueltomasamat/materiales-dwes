@@ -353,3 +353,98 @@ body.anatomy-lock-scroll {
     max-width: 100%;
   }
 }
+
+/* Botón de exportación a PDF / Impresión en el header */
+.dwes-pdf-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dwes-pdf-export svg {
+  fill: none !important;
+  stroke: currentColor;
+}
+
+/* Estilos de impresión / exportación limpia a PDF */
+@page {
+  size: A4;
+  margin: 15mm 13mm 17mm 13mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .md-header,
+  .md-tabs,
+  .md-sidebar,
+  .md-footer,
+  .md-top,
+  .md-source,
+  .md-content__button,
+  .anatomy-toolbar,
+  .dwes-pdf-export,
+  .dwes-toc-toggle,
+  .headerlink,
+  .md-clipboard {
+    display: none !important;
+  }
+
+  body,
+  .md-container,
+  .md-main,
+  .md-main__inner,
+  .md-content,
+  .md-content__inner {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .md-typeset {
+    font-size: 9.8pt;
+    line-height: 1.48;
+  }
+
+  h1, h2, h3, h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  pre,
+  code,
+  .highlight,
+  .admonition,
+  .anatomy-wrap,
+  table tr,
+  .grid.cards > ul > li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .md-typeset pre > code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-x: visible !important;
+  }
+
+  .md-typeset .md-typeset__scrollwrap {
+    overflow: visible !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  .anatomy-embed {
+    width: 100% !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px;
+  }
+}

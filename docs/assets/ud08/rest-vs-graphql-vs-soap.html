@@ -429,7 +429,7 @@
   playBtn.addEventListener('click', startPlay);
 
   function notifyHeight() {
-    const h = Math.ceil(document.documentElement.scrollHeight);
+    const h = Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) + 4;
     window.parent.postMessage({ type: 'anatomy-resize', id: 'ud08-rest-graphql-soap', height: h }, '*');
   }
   window.addEventListener('message', (e) => {
@@ -438,7 +438,7 @@
       notifyHeight();
     }
   });
-  new ResizeObserver(notifyHeight).observe(document.body);
+  new ResizeObserver(notifyHeight).observe(document.querySelector('.wrap'));
   render(0);
 })();
 </script>

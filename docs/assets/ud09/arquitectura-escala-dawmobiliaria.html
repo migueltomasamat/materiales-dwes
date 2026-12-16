@@ -512,7 +512,7 @@ $top = <span class="cls">Cache</span>::<span class="fn">remember</span>(<span cl
   playBtn.addEventListener('click', startPlay);
 
   function notifyHeight() {
-    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-escala', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-escala', height: Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) + 4 }, '*');
   }
   window.addEventListener('message', (e) => {
     if (e.data && e.data.type === 'anatomy-theme') {
@@ -520,7 +520,7 @@ $top = <span class="cls">Cache</span>::<span class="fn">remember</span>(<span cl
       notifyHeight();
     }
   });
-  new ResizeObserver(notifyHeight).observe(document.body);
+  new ResizeObserver(notifyHeight).observe(document.querySelector('.wrap'));
   render(0);
 })();
 </script>

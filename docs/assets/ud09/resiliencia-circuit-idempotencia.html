@@ -446,7 +446,7 @@ $key = <span class="str">'idem:oferta:'</span> . $req-><span class="fn">header</
   playBtn.addEventListener('click', startPlay);
 
   function notifyHeight() {
-    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-resiliencia', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-resiliencia', height: Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) + 4 }, '*');
   }
   window.addEventListener('message', (e) => {
     if (e.data && e.data.type === 'anatomy-theme') {
@@ -454,7 +454,7 @@ $key = <span class="str">'idem:oferta:'</span> . $req-><span class="fn">header</
       notifyHeight();
     }
   });
-  new ResizeObserver(notifyHeight).observe(document.body);
+  new ResizeObserver(notifyHeight).observe(document.querySelector('.wrap'));
   render(0);
 })();
 </script>

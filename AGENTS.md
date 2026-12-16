@@ -17,4 +17,5 @@ Este repositorio contiene los apuntes públicos del módulo **Desarrollo Web en 
    - Preferir controles explícitos por clic (sin disparar animaciones solo con *hover*) y botón **`▶ Play`** a la izquierda de los controles superiores con **2 segundos de pausa** entre pasos, respetando `prefers-reduced-motion`.
    - Verificar contraste en modo claro **y** oscuro (por ejemplo, texto oscuro sobre botones verdes claros en modo oscuro).
 5. **Recursos locales:** no enlazar imágenes a servidores externos (como `aitor-medrano.github.io`); descargar logos/capturas necesarios en `docs/assets/` o sustituir diagramas por figuras interactivas propias.
-6. **Compilación y despliegue:** antes de hacer `commit` y `push` a `main`, verificar siempre con `uvx zensical build --clean` (`No issues found`).
+6. **Exportación a PDF:** el sitio incluye botón de impresión/PDF en el header (`docs/javascripts/pdf-export.js`) y reglas `@media print` en `docs/stylesheets/extra.css` (cambia automáticamente a tema claro y abre `<details>` al imprimir). También se pueden generar PDFs por lotes desde consola usando el script `export_pdf.py` de la skill global `apuntes-fp-zensical`.
+7. **Compilación y despliegue:** antes de hacer `commit` y `push` a `main`, verificar siempre con `uvx zensical build --clean` (`No issues found`).

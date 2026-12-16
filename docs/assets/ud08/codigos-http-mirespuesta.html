@@ -442,7 +442,7 @@ $exceptions-><span class="fn">render</span>(<span class="kw">function</span> (<s
   playBtn.addEventListener('click', startPlay);
 
   function notifyHeight() {
-    const h = Math.ceil(document.documentElement.scrollHeight);
+    const h = Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) + 4;
     window.parent.postMessage({ type: 'anatomy-resize', id: 'ud08-codigos-http', height: h }, '*');
   }
   window.addEventListener('message', (e) => {
@@ -451,7 +451,7 @@ $exceptions-><span class="fn">render</span>(<span class="kw">function</span> (<s
       notifyHeight();
     }
   });
-  new ResizeObserver(notifyHeight).observe(document.body);
+  new ResizeObserver(notifyHeight).observe(document.querySelector('.wrap'));
   render(0);
 })();
 </script>
