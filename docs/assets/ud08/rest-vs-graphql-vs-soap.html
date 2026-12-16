@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Comparativa REST vs. GraphQL vs. SOAP en DAWmobiliaria</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.12);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 15px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 720px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+  .metric {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .metric-k {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .metric-v {
+    margin-top: 4px;
+    font-size: 12.8px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .metric-v.accent { color: var(--accent); }
+  .metric-v.purple { color: var(--purple); }
+  .metric-v.warn { color: var(--warn); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--pill-bg);
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); }
+  .pill.purple { background: var(--purple-soft); color: var(--purple); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+
+  pre.code {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.4px;
+    line-height: 1.52;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cls { color: #fbbf24; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">FIG. 8.1</span>
+        <span class="fig-title">Mismo dato en DAWmobiliaria: REST vs. GraphQL vs. SOAP</span>
+      </div>
+      <div class="controls" role="group" aria-label="Arquitecturas de servicios web">
+        <button class="btn play" id="playBtn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn mode-btn" data-mode="0" type="button" aria-pressed="true">1. REST (JSON)</button>
+        <button class="btn mode-btn" data-mode="1" type="button" aria-pressed="false">2. GraphQL</button>
+        <button class="btn mode-btn" data-mode="2" type="button" aria-pressed="false">3. SOAP (XML)</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="metrics" id="metricsRow"></div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Petición HTTP del cliente</span>
+            <span class="pill accent" id="reqPill">GET /api/inmueble/42</span>
+          </div>
+          <pre class="code" id="reqBox"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Respuesta del servidor</span>
+            <span class="pill ok" id="resPill">200 OK · JSON</span>
+          </div>
+          <pre class="code" id="resBox"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="caption"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MODES = [
+    {
+      tone: 'accent',
+      reqPill: 'GET /api/inmueble/42',
+      resPill: '200 OK · JSON',
+      metrics: [
+        ['Estilo', 'Recursos + verbos HTTP', 'accent'],
+        ['Formato', 'JSON (ligero)', ''],
+        ['Endpoints', '1 URI por recurso', ''],
+        ['En Laravel 13', 'routes/api.php + JsonResource', '']
+      ],
+      req: `<span class="kw">GET</span> <span class="str">/api/inmueble/42</span> HTTP/1.1
+<span class="cls">Host:</span> dawmobiliaria.test
+<span class="cls">Accept:</span> application/json
+<span class="cls">Authorization:</span> Bearer 1|9xK2...pQ8m
+
+<span class="cm"># Si necesitas también las ofertas por separado,</span>
+<span class="cm"># harías una 2.ª petición o incluirías ?include=ofertas</span>`,
+      res: `{
+  <span class="fn">"data"</span>: {
+    <span class="fn">"id"</span>: <span class="cls">42</span>,
+    <span class="fn">"num_catastro"</span>: <span class="str">"1234567YM1234S0001AB"</span>,
+    <span class="fn">"direccion"</span>: <span class="str">"Av. de Madrid, 14"</span>,
+    <span class="fn">"ciudad"</span>: { <span class="fn">"nombre"</span>: <span class="str">"Petrer"</span> },
+    <span class="fn">"ofertas_count"</span>: <span class="cls">3</span>
+  }
+}`,
+      caption: '<strong>REST (Representational State Transfer):</strong> es el estándar mayoritario en la web moderna. Aprovecha los verbos HTTP (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code>), la caché HTTP y códigos de estado estándar. Es el enfoque principal de <code>inmobiliariaDWES25-26</code>.'
+    },
+    {
+      tone: 'purple',
+      reqPill: 'POST /graphql',
+      resPill: '200 OK · Campos exactos',
+      metrics: [
+        ['Estilo', 'Lenguaje de consulta tipado', 'purple'],
+        ['Formato', 'Query GraphQL → JSON', ''],
+        ['Endpoints', 'Un único /graphql', ''],
+        ['En Laravel 13', 'Lighthouse (nuwave/lighthouse)', '']
+      ],
+      req: `<span class="kw">POST</span> <span class="str">/graphql</span> HTTP/1.1
+<span class="cls">Content-Type:</span> application/json
+
+<span class="kw">query</span> {
+  <span class="fn">inmueble</span>(id: <span class="cls">42</span>) {
+    direccion
+    ciudad { nombre }
+    ofertas { cantidad }
+  }
+}`,
+      res: `{
+  <span class="fn">"data"</span>: {
+    <span class="fn">"inmueble"</span>: {
+      <span class="fn">"direccion"</span>: <span class="str">"Av. de Madrid, 14"</span>,
+      <span class="fn">"ciudad"</span>: { <span class="fn">"nombre"</span>: <span class="str">"Petrer"</span> },
+      <span class="fn">"ofertas"</span>: [
+        { <span class="fn">"cantidad"</span>: <span class="cls">185000</span> },
+        { <span class="fn">"cantidad"</span>: <span class="cls">192000</span> }
+      ]
+    }
+  }
+}`,
+      caption: '<strong>GraphQL:</strong> el cliente pide en una sola consulta exactamente los campos y relaciones que necesita, evitando <em>over-fetching</em> (datos de más) y <em>under-fetching</em> (múltiples rondas HTTP). Muy útil en apps móviles o paneles complejos.'
+    },
+    {
+      tone: 'warn',
+      reqPill: 'POST /soap/catastro',
+      resPill: '200 OK · XML + WSDL',
+      metrics: [
+        ['Estilo', 'Protocolo RPC con WSDL', 'warn'],
+        ['Formato', 'XML estricto (Envelope)', ''],
+        ['Contrato', 'Esquema XSD / WS-Security', ''],
+        ['Uso real', 'Banca y Catastro español', '']
+      ],
+      req: `<span class="kw">POST</span> <span class="str">/OVCServWeb/OVCWcfCallejero</span> HTTP/1.1
+<span class="cls">Content-Type:</span> text/xml; charset=utf-8
+
+&lt;<span class="cls">soap:Envelope</span>&gt;
+  &lt;<span class="cls">soap:Body</span>&gt;
+    &lt;<span class="fn">Consulta_CPMRC</span>&gt;
+      &lt;SRS&gt;<span class="str">EPSG:4326</span>&lt;/SRS&gt;
+      &lt;RC&gt;<span class="str">1234567YM1234S</span>&lt;/RC&gt;
+    &lt;/<span class="fn">Consulta_CPMRC</span>&gt;
+  &lt;/<span class="cls">soap:Body</span>&gt;
+&lt;/<span class="cls">soap:Envelope</span>&gt;`,
+      res: `&lt;<span class="cls">soap:Envelope</span>&gt;
+  &lt;<span class="cls">soap:Body</span>&gt;
+    &lt;<span class="fn">Consulta_CPMRCResponse</span>&gt;
+      &lt;geo&gt;
+        &lt;xcen&gt;<span class="str">-0.770412</span>&lt;/xcen&gt;
+        &lt;ycen&gt;<span class="str">38.481205</span>&lt;/ycen&gt;
+      &lt;/geo&gt;
+    &lt;/<span class="fn">Consulta_CPMRCResponse</span>&gt;
+  &lt;/<span class="cls">soap:Body</span>&gt;
+&lt;/<span class="cls">soap:Envelope</span>&gt;`,
+      caption: '<strong>SOAP (Simple Object Access Protocol):</strong> protocolo estricto basado en XML y contrato <code>WSDL</code>, orientado a procedimientos remotos (RPC). Aunque más pesado que REST, sigue muy presente en administraciones públicas (como la sede del Catastro), facturación y banca.'
+    }
+  ];
+
+  let idx = 0;
+  let timer = null;
+  const btns = Array.from(document.querySelectorAll('.mode-btn'));
+  const playBtn = document.getElementById('playBtn');
+  const metricsRow = document.getElementById('metricsRow');
+  const reqPill = document.getElementById('reqPill');
+  const resPill = document.getElementById('resPill');
+  const reqBox = document.getElementById('reqBox');
+  const resBox = document.getElementById('resBox');
+  const caption = document.getElementById('caption');
+
+  function render(i) {
+    idx = i;
+    const m = MODES[i];
+    btns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    metricsRow.innerHTML = m.metrics.map(([k, v, cls]) =>
+      `<div class="metric"><div class="metric-k">${k}</div><div class="metric-v ${cls}">${v}</div></div>`
+    ).join('');
+    reqPill.textContent = m.reqPill;
+    reqPill.className = 'pill ' + m.tone;
+    resPill.textContent = m.resPill;
+    reqBox.innerHTML = m.req;
+    resBox.innerHTML = m.res;
+    caption.innerHTML = m.caption;
+    notifyHeight();
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = '▶ Play';
+  }
+  function startPlay() {
+    if (timer) { stopPlay(); return; }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { render((idx + 1) % MODES.length); return; }
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = '⏸ Pausa';
+    render(0);
+    timer = setInterval(() => {
+      if (idx >= MODES.length - 1) { stopPlay(); return; }
+      render(idx + 1);
+    }, 2000);
+  }
+
+  btns.forEach(b => b.addEventListener('click', () => { stopPlay(); render(Number(b.dataset.mode)); }));
+  playBtn.addEventListener('click', startPlay);
+
+  function notifyHeight() {
+    const h = Math.ceil(document.documentElement.scrollHeight);
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud08-rest-graphql-soap', height: h }, '*');
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'anatomy-theme') {
+      document.body.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      notifyHeight();
+    }
+  });
+  new ResizeObserver(notifyHeight).observe(document.body);
+  render(0);
+})();
+</script>
+</body>
+</html>

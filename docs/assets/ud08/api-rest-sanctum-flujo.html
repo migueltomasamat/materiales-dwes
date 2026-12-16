@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Autenticación stateless API REST con Laravel Sanctum</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.12);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.17);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 15px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .diagram-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  svg.seq {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .box {
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1.6;
+    transition: stroke 240ms var(--ease), fill 240ms var(--ease);
+  }
+  .box.lit-accent { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 2.2; }
+  .box.lit-ok { stroke: var(--ok); fill: var(--ok-soft); stroke-width: 2.2; }
+  .box.lit-danger { stroke: var(--danger); fill: var(--danger-soft); stroke-width: 2.2; }
+  .box.lit-warn { stroke: var(--warn); fill: var(--warn-soft); stroke-width: 2.2; }
+
+  .b-title { font-size: 12px; font-weight: 700; fill: var(--fg); }
+  .b-sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; fill: var(--muted); }
+  .arrow-line { stroke: var(--border); stroke-width: 2.2; fill: none; transition: stroke 240ms var(--ease); }
+  .arrow-line.accent { stroke: var(--accent); }
+  .arrow-line.ok { stroke: var(--ok); }
+  .arrow-line.danger { stroke: var(--danger); }
+  .arrow-line.warn { stroke: var(--warn); }
+  .arrow-txt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.6px; font-weight: 700; fill: var(--fg); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--pill-bg);
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.danger { background: var(--danger-soft); color: var(--danger); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+
+  pre.code {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.4px;
+    line-height: 1.52;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cls { color: #fbbf24; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">FIG. 8.2</span>
+        <span class="fig-title">Autenticación stateless con Laravel Sanctum · API DAWmobiliaria</span>
+      </div>
+      <div class="controls" role="group" aria-label="Flujo de autenticación Sanctum">
+        <button class="btn play" id="playBtn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. Sin token (401)</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Login (200)</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. POST Bearer (201)</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Logout (204)</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="diagram-card">
+        <svg class="seq" viewBox="0 0 920 132" role="img" aria-label="Flujo Cliente, Middleware auth:sanctum, Controlador API y tabla personal_access_tokens">
+          <!-- Actor 1: Cliente -->
+          <rect id="b0" class="box" x="14" y="20" width="186" height="84" rx="10"></rect>
+          <text class="b-title" x="28" y="46">Cliente API</text>
+          <text class="b-sub" x="28" y="66">App móvil / SPA / Postman</text>
+          <text class="b-sub" id="clientToken" x="28" y="86">Token: (ninguno)</text>
+
+          <!-- Arrow 0->1 -->
+          <line id="l0" class="arrow-line" x1="202" y1="52" x2="262" y2="52"></line>
+          <polygon id="h0" points="264,52 255,47 255,57" fill="var(--border)"></polygon>
+          <text id="a0" class="arrow-txt" x="233" y="42" text-anchor="middle">HTTP</text>
+
+          <!-- Actor 2: auth:sanctum -->
+          <rect id="b1" class="box" x="266" y="20" width="194" height="84" rx="10"></rect>
+          <text class="b-title" x="280" y="46">Middleware Sanctum</text>
+          <text class="b-sub" x="280" y="66">routes/api.php</text>
+          <text class="b-sub" id="sanctumState" x="280" y="86">Verifica Bearer + SHA-256</text>
+
+          <!-- Arrow 1->2 -->
+          <line id="l1" class="arrow-line" x1="462" y1="52" x2="522" y2="52"></line>
+          <polygon id="h1" points="524,52 515,47 515,57" fill="var(--border)"></polygon>
+
+          <!-- Actor 3: Controlador API -->
+          <rect id="b2" class="box" x="526" y="20" width="174" height="84" rx="10"></rect>
+          <text class="b-title" x="540" y="46">Controlador API</text>
+          <text class="b-sub" id="ctrlAction" x="540" y="66">InmuebleApiController</text>
+          <text class="b-sub" id="ctrlStatus" x="540" y="86">MiRespuesta / Resource</text>
+
+          <!-- Arrow 2->3 -->
+          <line id="l2" class="arrow-line" x1="702" y1="52" x2="742" y2="52"></line>
+          <polygon id="h2" points="744,52 735,47 735,57" fill="var(--border)"></polygon>
+
+          <!-- Actor 4: personal_access_tokens -->
+          <rect id="b3" class="box" x="746" y="20" width="160" height="84" rx="10"></rect>
+          <text class="b-title" x="758" y="46">Base de datos</text>
+          <text class="b-sub" x="758" y="66">personal_access_tokens</text>
+          <text class="b-sub" id="dbState" x="758" y="86">0 tokens activos</text>
+        </svg>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Petición HTTP enviada</span>
+            <span class="pill accent" id="reqPill">POST /api/inmueble</span>
+          </div>
+          <pre class="code" id="reqBox"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Respuesta JSON del servidor</span>
+            <span class="pill danger" id="resPill">401 Unauthorized</span>
+          </div>
+          <pre class="code" id="resBox"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="caption"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STEPS = [
+    {
+      boxes: ['lit-accent', 'lit-danger', '', ''],
+      lines: ['danger', '', ''],
+      arrowTxt: 'sin token',
+      clientToken: 'Token: (ninguno)',
+      sanctumState: '✗ Falta Authorization',
+      ctrlAction: 'Bloqueado antes',
+      ctrlStatus: 'No se ejecuta',
+      dbState: '0 tokens activos',
+      reqPill: 'POST /api/inmueble',
+      reqTone: 'accent',
+      resPill: '401 Unauthorized',
+      resTone: 'danger',
+      req: `<span class="kw">POST</span> <span class="str">/api/inmueble</span> HTTP/1.1
+<span class="cls">Accept:</span> application/json
+<span class="cls">Content-Type:</span> application/json
+
+<span class="cm"># No se envía cabecera Authorization</span>
+{
+  <span class="fn">"num_catastro"</span>: <span class="str">"1234567YM1234S0001AB"</span>,
+  <span class="fn">"direccion"</span>: <span class="str">"Av. de Madrid, 14"</span>
+}`,
+      res: `<span class="cm">HTTP/1.1 401 Unauthorized</span>
+<span class="cls">Content-Type:</span> application/json
+
+{
+  <span class="fn">"message"</span>: <span class="str">"Unauthenticated."</span>
+}
+
+<span class="cm">// Importante: enviar siempre</span>
+<span class="cm">// Accept: application/json para recibir 401</span>
+<span class="cm">// en lugar de una redirección 302 a /login</span>`,
+      caption: '<strong>1. Ruta protegida sin credenciales (<code>401</code>):</strong> la ruta <code>POST /api/inmueble</code> lleva el middleware <code>auth:sanctum</code>. Sin cabecera <code>Authorization: Bearer ...</code>, Laravel detiene la petición antes del controlador.'
+    },
+    {
+      boxes: ['lit-accent', 'lit-accent', 'lit-ok', 'lit-ok'],
+      lines: ['accent', 'accent', 'ok'],
+      arrowTxt: 'login',
+      clientToken: 'Token: 1|9xK2...pQ8m',
+      sanctumState: 'Ruta pública /login',
+      ctrlAction: 'AuthApiController@login',
+      ctrlStatus: 'createToken("mobile")',
+      dbState: '1 token (hash SHA-256)',
+      reqPill: 'POST /api/user/login',
+      reqTone: 'accent',
+      resPill: '200 OK · Bearer',
+      resTone: 'ok',
+      req: `<span class="kw">POST</span> <span class="str">/api/user/login</span> HTTP/1.1
+<span class="cls">Accept:</span> application/json
+<span class="cls">Content-Type:</span> application/json
+
+{
+  <span class="fn">"email"</span>: <span class="str">"agente@dawmobiliaria.test"</span>,
+  <span class="fn">"password"</span>: <span class="str">"Secreto2026!"</span>
+}`,
+      res: `<span class="cm">HTTP/1.1 200 OK</span>
+{
+  <span class="fn">"token_type"</span>: <span class="str">"Bearer"</span>,
+  <span class="fn">"access_token"</span>: <span class="str">"1|9xK2vR8nLpQ7mW3z..."</span>,
+  <span class="fn">"user"</span>: {
+    <span class="fn">"id"</span>: <span class="cls">5</span>,
+    <span class="fn">"name"</span>: <span class="str">"Laura Agente"</span>
+  }
+}`,
+      caption: '<strong>2. Emisión de token con Sanctum (<code>200</code>):</strong> tras validar el correo y la contraseña, <code>$user->createToken()</code> guarda el <em>hash</em> SHA-256 en <code>personal_access_tokens</code> y devuelve el token en texto plano <strong>una única vez</strong> al cliente.'
+    },
+    {
+      boxes: ['lit-accent', 'lit-ok', 'lit-ok', 'lit-ok'],
+      lines: ['ok', 'ok', 'ok'],
+      arrowTxt: 'Bearer',
+      clientToken: 'Token: 1|9xK2...pQ8m',
+      sanctumState: '✓ Token válido + Catastro',
+      ctrlAction: 'InmuebleApi@store',
+      ctrlStatus: 'Inmueble::create()',
+      dbState: 'Token #1 · last_used_at',
+      reqPill: 'POST /api/inmueble',
+      reqTone: 'ok',
+      resPill: '201 Created',
+      resTone: 'ok',
+      req: `<span class="kw">POST</span> <span class="str">/api/inmueble</span> HTTP/1.1
+<span class="cls">Accept:</span> application/json
+<span class="cls">Authorization:</span> <span class="str">Bearer 1|9xK2vR8nLpQ7mW3z...</span>
+
+{
+  <span class="fn">"num_catastro"</span>: <span class="str">"1234567YM1234S0001AB"</span>,
+  <span class="fn">"direccion"</span>: <span class="str">"Av. de Madrid, 14"</span>,
+  <span class="fn">"ciudad_id"</span>: <span class="cls">3</span>
+}`,
+      res: `<span class="cm">HTTP/1.1 201 Created</span>
+{
+  <span class="fn">"data"</span>: {
+    <span class="fn">"id"</span>: <span class="cls">42</span>,
+    <span class="fn">"num_catastro"</span>: <span class="str">"1234567YM1234S0001AB"</span>,
+    <span class="fn">"latitud"</span>: <span class="cls">38.481205</span>,
+    <span class="fn">"longitud"</span>: <span class="cls">-0.770412</span>
+  }
+}`,
+      caption: '<strong>3. Petición autenticada <em>stateless</em> (<code>201 Created</code>):</strong> Sanctum comprueba el <em>hash</em> del token, resuelve <code>$request->user()</code>, el middleware <code>coordenadas</code> consulta el Catastro y el controlador devuelve el recurso recién creado.'
+    },
+    {
+      boxes: ['lit-accent', 'lit-warn', 'lit-warn', 'lit-warn'],
+      lines: ['warn', 'warn', 'warn'],
+      arrowTxt: 'revocar',
+      clientToken: 'Token: (eliminado)',
+      sanctumState: '✓ Identifica token #1',
+      ctrlAction: 'AuthApi@logout',
+      ctrlStatus: 'currentAccessToken()->delete()',
+      dbState: '0 tokens activos',
+      reqPill: 'POST /api/user/logout',
+      reqTone: 'warn',
+      resPill: '204 No Content',
+      resTone: 'warn',
+      req: `<span class="kw">POST</span> <span class="str">/api/user/logout</span> HTTP/1.1
+<span class="cls">Accept:</span> application/json
+<span class="cls">Authorization:</span> <span class="str">Bearer 1|9xK2vR8nLpQ7mW3z...</span>`,
+      res: `<span class="cm">HTTP/1.1 204 No Content</span>
+<span class="cm">(Cuerpo vacío · token #1 revocado)</span>
+
+<span class="cm">// En AuthApiController::logout()</span>
+$request-><span class="fn">user</span>()-><span class="fn">currentAccessToken</span>()-><span class="fn">delete</span>();
+<span class="kw">return</span> <span class="fn">response</span>()-><span class="fn">noContent</span>();`,
+      caption: '<strong>4. Revocación selectiva del token (<code>204 No Content</code>):</strong> usar <code>currentAccessToken()->delete()</code> cierra la sesión solo del dispositivo actual sin expulsar al usuario de otros dispositivos (móvil, tablet o navegador).'
+    }
+  ];
+
+  let idx = 0;
+  let timer = null;
+  const btns = Array.from(document.querySelectorAll('.step-btn'));
+  const playBtn = document.getElementById('playBtn');
+  const boxes = [0,1,2,3].map(i => document.getElementById('b' + i));
+  const lines = [0,1,2].map(i => document.getElementById('l' + i));
+  const heads = [0,1,2].map(i => document.getElementById('h' + i));
+  const toneVar = { accent: 'var(--accent)', ok: 'var(--ok)', danger: 'var(--danger)', warn: 'var(--warn)', '': 'var(--border)' };
+
+  function render(i) {
+    idx = i;
+    const s = STEPS[i];
+    btns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    boxes.forEach((b, k) => b.setAttribute('class', 'box ' + s.boxes[k]));
+    lines.forEach((l, k) => {
+      l.setAttribute('class', 'arrow-line ' + s.lines[k]);
+      heads[k].setAttribute('fill', toneVar[s.lines[k]]);
+    });
+    document.getElementById('a0').textContent = s.arrowTxt;
+    document.getElementById('clientToken').textContent = s.clientToken;
+    document.getElementById('sanctumState').textContent = s.sanctumState;
+    document.getElementById('ctrlAction').textContent = s.ctrlAction;
+    document.getElementById('ctrlStatus').textContent = s.ctrlStatus;
+    document.getElementById('dbState').textContent = s.dbState;
+
+    const reqPill = document.getElementById('reqPill');
+    const resPill = document.getElementById('resPill');
+    reqPill.textContent = s.reqPill;
+    reqPill.className = 'pill ' + s.reqTone;
+    resPill.textContent = s.resPill;
+    resPill.className = 'pill ' + s.resTone;
+
+    document.getElementById('reqBox').innerHTML = s.req;
+    document.getElementById('resBox').innerHTML = s.res;
+    document.getElementById('caption').innerHTML = s.caption;
+    notifyHeight();
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = '▶ Play';
+  }
+  function startPlay() {
+    if (timer) { stopPlay(); return; }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { render((idx + 1) % STEPS.length); return; }
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = '⏸ Pausa';
+    render(0);
+    timer = setInterval(() => {
+      if (idx >= STEPS.length - 1) { stopPlay(); return; }
+      render(idx + 1);
+    }, 2000);
+  }
+
+  btns.forEach(b => b.addEventListener('click', () => { stopPlay(); render(Number(b.dataset.step)); }));
+  playBtn.addEventListener('click', startPlay);
+
+  function notifyHeight() {
+    const h = Math.ceil(document.documentElement.scrollHeight);
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud08-sanctum-flujo', height: h }, '*');
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'anatomy-theme') {
+      document.body.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      notifyHeight();
+    }
+  });
+  new ResizeObserver(notifyHeight).observe(document.body);
+  render(0);
+})();
+</script>
+</body>
+</html>
