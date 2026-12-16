@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PDO Sentencias Preparadas vs. Inyección SQL</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.12);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.17);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .modebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 18px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .mode-lbl { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .mode-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .tab:hover { border-color: var(--accent); color: var(--fg); }
+  .tab[data-mode="safe"][aria-pressed="true"] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .tab[data-mode="vuln"][aria-pressed="true"] { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+
+  .pipeline {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    opacity: 0.5;
+    cursor: pointer;
+    transition: opacity 220ms var(--ease), border-color 220ms var(--ease), transform 220ms var(--ease);
+  }
+  .card.done { opacity: 0.85; }
+  .card.active { opacity: 1; transform: translateY(-3px); border-color: var(--ok); }
+  .card.active.danger { border-color: var(--danger); }
+
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--muted);
+  }
+  .card.active .num { background: var(--ok); color: var(--ok-fg); }
+  .card.active.danger .num { background: var(--danger); color: #ffffff; }
+  .zone { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .ctitle { font-size: 13px; font-weight: 700; }
+
+  .code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    flex: 1;
+  }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .str { color: #86efac; }
+  .bad { color: #fca5a5; font-weight: 700; }
+  .hl { color: #fde68a; font-weight: 700; }
+  .cm { color: #94a3b8; }
+
+  .tag {
+    font-size: 11px;
+    font-weight: 650;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--pill-bg);
+    color: var(--muted);
+  }
+  .card.active .tag { background: var(--ok-soft); color: var(--ok); }
+  .card.active.danger .tag { background: var(--danger-soft); color: var(--danger); }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 860px) { .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 540px) { .pipeline { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 6.1 · UD6</span>
+        <span class="fig-title">PDO Sentencias Preparadas vs. Inyección SQL (<code>UserModel</code>)</span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. Entrada</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Compilación</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. Parámetro</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Resultado BD</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="modebar">
+      <span class="mode-lbl">Modo de ejecución SQL</span>
+      <div class="mode-tabs">
+        <button class="tab" data-mode="safe" type="button" aria-pressed="true">✔ Seguro (PDO prepare)</button>
+        <button class="tab" data-mode="vuln" type="button" aria-pressed="false">⚠ Vulnerable (concatenación)</button>
+      </div>
+    </div>
+
+    <div class="pipeline" id="pipeline"></div>
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+  let mode = "safe";
+  let step = 0;
+  let playing = false;
+  let timer = null;
+
+  const el = (id) => document.getElementById(id);
+  const playBtn = el("play-btn");
+  const resetBtn = el("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+  const modeTabs = Array.from(document.querySelectorAll(".tab"));
+
+  const DATA = {
+    safe: {
+      danger: false,
+      cards: [
+        {
+          zone: "POST /signin",
+          title: "Entrada maliciosa",
+          code: `$_POST['email'] =\n  <span class="bad">"' OR '1'='1' -- "</span>;\n\n<span class="cm">// Intento clásico de</span>\n<span class="cm">// inyección SQL</span>`,
+          tag: "Dato no confiable"
+        },
+        {
+          zone: "PDO::prepare()",
+          title: "Plantilla compilada",
+          code: `<span class="kw">SELECT</span> * <span class="kw">FROM</span> users\n<span class="kw">WHERE</span> email = <span class="hl">:email</span>;\n\n<span class="cm">// Estructura SQL fijada</span>\n<span class="cm">// ANTES de recibir el dato</span>`,
+          tag: "AST bloqueado en MariaDB"
+        },
+        {
+          zone: "bindValue + execute",
+          title: "Dato aislado",
+          code: `$stmt-&gt;bindValue(\n  <span class="hl">':email'</span>,\n  <span class="str">"' OR '1'='1' -- "</span>\n);\n$stmt-&gt;execute();`,
+          tag: "Se trata como texto literal"
+        },
+        {
+          zone: "MariaDB 11",
+          title: "Ataque neutralizado",
+          code: `<span class="str">0 filas encontradas</span>\n\n<span class="cm">// Busca un email literal</span>\n<span class="cm">// llamado "' OR '1'='1' -- "</span>\n<span class="cm">// Login denegado ✓</span>`,
+          tag: "Sin bypass de autenticación"
+        }
+      ],
+      notes: [
+        `<strong>Paso 1 · Entrada de atacante:</strong> un atacante introduce <code>' OR '1'='1' -- </code> en el formulario de login intentando alterar la cláusula <code>WHERE</code>.`,
+        `<strong>Paso 2 · <code>prepare()</code>:</strong> PHP envía primero la plantilla SQL con el marcador <code>:email</code> a MariaDB. El motor compila el plan de consulta y <strong>ya no puede cambiar su estructura</strong>.`,
+        `<strong>Paso 3 · <code>bindValue()</code> / <code>execute()</code>:</strong> el texto del usuario viaja separado de la sintaxis SQL; las comillas y el <code>OR</code> se interpretan como simples caracteres de texto.`,
+        `<strong>Paso 4 · Resultado seguro:</strong> MariaDB busca literalmente un correo igual a esa cadena, devuelve 0 filas y <code>UserModel::getUserByEmail()</code> retorna <code>false</code>.`
+      ]
+    },
+    vuln: {
+      danger: true,
+      cards: [
+        {
+          zone: "POST /signin",
+          title: "Entrada maliciosa",
+          code: `$_POST['email'] =\n  <span class="bad">"' OR '1'='1' -- "</span>;\n\n<span class="cm">// Mismo payload de ataque</span>`,
+          tag: "Sin validación ni prepare()"
+        },
+        {
+          zone: "Concatenación",
+          title: "SQL mezclado",
+          code: `$sql = "SELECT * FROM users\n  WHERE email='" . <span class="bad">$email</span> . "'";\n\n<span class="cm">// ¡NUNCA concatenar variables</span>\n<span class="cm">// dentro de una sentencia SQL!</span>`,
+          tag: "Código y datos mezclados"
+        },
+        {
+          zone: "query() directo",
+          title: "Consulta alterada",
+          code: `<span class="kw">SELECT</span> * <span class="kw">FROM</span> users\n<span class="kw">WHERE</span> email = <span class="str">''</span>\n  <span class="bad">OR '1'='1' -- '</span>\n\n<span class="cm">// Condición siempre TRUE</span>`,
+          tag: "Cláusula WHERE secuestrada"
+        },
+        {
+          zone: "MariaDB 11",
+          title: "Brecha crítica",
+          code: `<span class="bad">⚠ TODA la tabla users</span>\n<span class="bad">devuelta al atacante</span>\n\n<span class="cm">// Posible robo de datos</span>\n<span class="cm">// o borrado de tablas</span>`,
+          tag: "Vulnerable a SQL Injection"
+        }
+      ],
+      notes: [
+        `<strong>Paso 1 · Entrada de atacante:</strong> el usuario envía <code>' OR '1'='1' -- </code> en el campo <code>email</code>.`,
+        `<strong>Paso 2 · Concatenación directa:</strong> al unir <code>$email</code> dentro de la cadena SQL con <code>.</code>, el motor no distingue dónde acaba tu código y dónde empieza el dato del usuario.`,
+        `<strong>Paso 3 · Consulta secuestrada:</strong> la comilla cierra el string vacío, <code>OR '1'='1'</code> hace que la condición sea siempre verdadera y <code>-- </code> comenta el resto de la sentencia.`,
+        `<strong>Paso 4 · Fallo de seguridad:</strong> la base de datos devuelve registros no autorizados. Por eso en <em>ProyectoNetflix</em> <strong>todas</strong> las consultas de <code>UserModel</code> usan <code>prepare()</code>.`
+      ]
+    }
+  };
+
+  function render() {
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === step)));
+    modeTabs.forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.mode === mode)));
+    const d = DATA[mode];
+    el("pipeline").innerHTML = d.cards.map((c, idx) => {
+      const cls = idx === step ? ("active" + (d.danger ? " danger" : "")) : (idx < step ? "done" : "");
+      return `<div class="card ${cls}" data-idx="${idx}">
+        <div class="card-top"><span class="num">Paso ${idx + 1}</span><span class="zone">${c.zone}</span></div>
+        <div class="ctitle">${c.title}</div>
+        <div class="code">${c.code}</div>
+        <div class="tag">${c.tag}</div>
+      </div>`;
+    }).join("");
+    el("pipeline").querySelectorAll(".card").forEach((c) => {
+      c.addEventListener("click", () => { stopPlay(); step = parseInt(c.dataset.idx, 10); render(); });
+    });
+    el("footer-note").innerHTML = d.notes[step];
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+  function playFrom(idx) {
+    if (idx > 3) { stopPlay(); return; }
+    step = idx;
+    render();
+    timer = setTimeout(() => playFrom(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); step = 0; render(); });
+  stepBtns.forEach((b) => b.addEventListener("click", () => { stopPlay(); step = parseInt(b.dataset.step, 10); render(); }));
+  modeTabs.forEach((t) => t.addEventListener("click", () => { stopPlay(); mode = t.dataset.mode; step = 0; render(); }));
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(el("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "pdo-sentencias-preparadas", height: h }, "*");
+  }
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(el("app-root"));
+  }
+  window.addEventListener("load", () => { render(); syncParent(); });
+})();
+</script>
+</body>
+</html>

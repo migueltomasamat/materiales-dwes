@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Modos de lectura PDO: FETCH_ASSOC, FETCH_NUM, FETCH_OBJ y FETCH_CLASS</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 650;
+    padding: 6px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    font-family: inherit;
+    font-size: 12px;
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--ok-fg); }
+
+  .stage { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+
+  .db-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .db-head {
+    padding: 8px 13px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .mini-tbl { width: 100%; border-collapse: collapse; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .mini-tbl th {
+    text-align: left;
+    padding: 7px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 11px;
+  }
+  .mini-tbl td { padding: 8px 12px; color: var(--fg); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 13px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--purple-soft);
+    color: var(--purple);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.58;
+    padding: 12px 14px;
+    white-space: pre;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .var { color: #fde68a; }
+  .str { color: #86efac; }
+  .num { color: #f9a8d4; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 6.2 · UD6</span>
+        <span class="fig-title">Modos de recuperación en <code>PDOStatement::fetch()</code></span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">FETCH_ASSOC</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">FETCH_NUM</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">FETCH_OBJ</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">FETCH_CLASS</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="db-row">
+        <div class="db-head">
+          <span>Fila devuelta por MariaDB · tabla <code>users</code> (ProyectoNetflix)</span>
+          <span>SELECT id, name, email, phone FROM users WHERE id = 1</span>
+        </div>
+        <table class="mini-tbl">
+          <thead><tr><th>[0] id</th><th>[1] name</th><th>[2] email</th><th>[3] phone</th></tr></thead>
+          <tbody><tr><td>1</td><td>Carlos Martinez</td><td>carlos@email.com</td><td>965551515</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <div class="panel-head"><span>Código PHP 8.6</span><span class="badge" id="mode-badge">PDO::FETCH_ASSOC</span></div>
+          <div class="code" id="php-code"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Estructura devuelta en RAM</span><span class="badge" id="type-badge">array asociativo</span></div>
+          <div class="code" id="ram-out"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+  let step = 0;
+  let playing = false;
+  let timer = null;
+
+  const el = (id) => document.getElementById(id);
+  const playBtn = el("play-btn");
+  const resetBtn = el("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+
+  const MODES = [
+    {
+      badge: "PDO::FETCH_ASSOC",
+      type: "array asociativo",
+      php: `<span class="var">$stmt</span>-&gt;execute([<span class="str">':id'</span> =&gt; <span class="num">1</span>]);\n<span class="var">$fila</span> = <span class="var">$stmt</span>-&gt;fetch(PDO::FETCH_ASSOC);\n\n<span class="kw">echo</span> <span class="var">$fila</span>[<span class="str">'email'</span>];\n<span class="cm">// Usado en UserModel::getUsers()</span>\n<span class="cm">// + User::createFromArray($fila)</span>`,
+      ram: `[\n  <span class="str">'id'</span>    =&gt; <span class="num">1</span>,\n  <span class="str">'name'</span>  =&gt; <span class="str">'Carlos Martinez'</span>,\n  <span class="str">'email'</span> =&gt; <span class="str">'carlos@email.com'</span>,\n  <span class="str">'phone'</span> =&gt; <span class="str">'965551515'</span>,\n]`,
+      note: `<strong><code>PDO::FETCH_ASSOC</code>:</strong> devuelve cada fila como un array asociativo cuyas claves son los nombres de columna. Es el modo más eficiente y habitual cuando mapeamos resultados con una factoría como <code>User::createFromArray()</code>.`
+    },
+    {
+      badge: "PDO::FETCH_NUM",
+      type: "array indexado",
+      php: `<span class="var">$stmt</span>-&gt;execute([<span class="str">':id'</span> =&gt; <span class="num">1</span>]);\n<span class="var">$fila</span> = <span class="var">$stmt</span>-&gt;fetch(PDO::FETCH_NUM);\n\n<span class="kw">echo</span> <span class="var">$fila</span>[<span class="num">2</span>]; <span class="cm">// 'carlos@email.com'</span>\n<span class="cm">// Cuidado: depende del orden</span>\n<span class="cm">// de las columnas en el SELECT</span>`,
+      ram: `[\n  <span class="num">0</span> =&gt; <span class="num">1</span>,\n  <span class="num">1</span> =&gt; <span class="str">'Carlos Martinez'</span>,\n  <span class="num">2</span> =&gt; <span class="str">'carlos@email.com'</span>,\n  <span class="num">3</span> =&gt; <span class="str">'965551515'</span>,\n]`,
+      note: `<strong><code>PDO::FETCH_NUM</code>:</strong> indexa por posición entera (<code>0, 1, 2...</code>). Ahorra algo de memoria en grandes volúmenes, pero es menos legible porque si cambia el orden de columnas en la SQL se rompen los índices. (Nota: <code>FETCH_BOTH</code> duplica ambos y rara vez conviene usarlo).`
+    },
+    {
+      badge: "PDO::FETCH_OBJ",
+      type: "stdClass",
+      php: `<span class="var">$stmt</span>-&gt;execute([<span class="str">':id'</span> =&gt; <span class="num">1</span>]);\n<span class="var">$fila</span> = <span class="var">$stmt</span>-&gt;fetch(PDO::FETCH_OBJ);\n\n<span class="kw">echo</span> <span class="var">$fila</span>-&gt;email;\n<span class="cm">// Acceso con sintaxis de objeto</span>\n<span class="cm">// sobre un stdClass anónimo</span>`,
+      ram: `stdClass {\n  +<span class="var">id</span>:    <span class="num">1</span>\n  +<span class="var">name</span>:  <span class="str">"Carlos Martinez"</span>\n  +<span class="var">email</span>: <span class="str">"carlos@email.com"</span>\n  +<span class="var">phone</span>: <span class="str">"965551515"</span>\n}`,
+      note: `<strong><code>PDO::FETCH_OBJ</code>:</strong> genera un objeto genérico <code>stdClass</code> con propiedades públicas equivalentes a las columnas de la tabla. Útil para lecturas rápidas sin crear clase de dominio.`
+    },
+    {
+      badge: "PDO::FETCH_CLASS",
+      type: "instancia de User",
+      php: `<span class="var">$stmt</span>-&gt;setFetchMode(\n  PDO::FETCH_CLASS | PDO::FETCH_PROPS_LATE,\n  User::<span class="kw">class</span>\n);\n<span class="var">$stmt</span>-&gt;execute([<span class="str">':id'</span> =&gt; <span class="num">1</span>]);\n<span class="var">$u</span> = <span class="var">$stmt</span>-&gt;fetch();\n<span class="kw">echo</span> <span class="var">$u</span>-&gt;getEmail();`,
+      ram: `Matomas\\Proyecto1\\Class\\User {\n  -<span class="var">id</span>:    <span class="num">1</span>\n  -<span class="var">name</span>:  <span class="str">"Carlos Martinez"</span>\n  -<span class="var">email</span>: <span class="str">"carlos@email.com"</span>\n  -<span class="var">phone</span>: <span class="str">"965551515"</span>\n}`,
+      note: `<strong><code>PDO::FETCH_CLASS | PDO::FETCH_PROPS_LATE</code>:</strong> hidrata directamente objetos de tu propia clase (incluso propiedades <code>private</code> con el mismo nombre que las columnas). La bandera <code>FETCH_PROPS_LATE</code> garantiza que primero corra <code>__construct()</code> y después se rellenen las propiedades.`
+    }
+  ];
+
+  function render() {
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === step)));
+    const m = MODES[step];
+    el("mode-badge").textContent = m.badge;
+    el("type-badge").textContent = m.type;
+    el("php-code").innerHTML = m.php;
+    el("ram-out").innerHTML = m.ram;
+    el("footer-note").innerHTML = m.note;
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+  function playFrom(idx) {
+    if (idx > 3) { stopPlay(); return; }
+    step = idx;
+    render();
+    timer = setTimeout(() => playFrom(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); step = 0; render(); });
+  stepBtns.forEach((b) => b.addEventListener("click", () => { stopPlay(); step = parseInt(b.dataset.step, 10); render(); }));
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(el("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "pdo-modos-fetch", height: h }, "*");
+  }
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(el("app-root"));
+  }
+  window.addEventListener("load", () => { render(); syncParent(); });
+})();
+</script>
+</body>
+</html>
