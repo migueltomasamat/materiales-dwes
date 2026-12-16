@@ -55,9 +55,15 @@ Recopilación ordenada por unidad didáctica de todas las sesiones grabadas del 
 
 ### Sesiones grabadas del módulo
 
-| Bloque | Enlaces |
-| :--- | :--- |
-| **Grabaciones UD7 (Laravel)** | [Sesión 1](https://youtu.be/-ZKwLqWDZBo) · [Sesión 2](https://youtu.be/ltfNNUg0Z7A) · [Sesión 3](https://youtu.be/o5dxUg3Zvrc) · [Sesión 4](https://youtu.be/m7p24kghTyM) · [Sesión 5](https://youtu.be/u0KjuTx5cHI) · [Sesión 6](https://youtu.be/lVq3f-Q0DPw) · [Sesión 7](https://youtu.be/biC1vPhTd0s) · [Sesión 8](https://youtu.be/mpl6JvqdOtQ) · [Sesión 9](https://youtu.be/vyJmzOfhVK0) |
+- [Sesión 1 · Grabación UD7 (Laravel)](https://youtu.be/-ZKwLqWDZBo)
+- [Sesión 2 · Grabación UD7 (Laravel)](https://youtu.be/ltfNNUg0Z7A)
+- [Sesión 3 · Grabación UD7 (Laravel)](https://youtu.be/o5dxUg3Zvrc)
+- [Sesión 4 · Grabación UD7 (Laravel)](https://youtu.be/m7p24kghTyM)
+- [Sesión 5 · Grabación UD7 (Laravel)](https://youtu.be/u0KjuTx5cHI)
+- [Sesión 6 · Grabación UD7 (Laravel)](https://youtu.be/lVq3f-Q0DPw)
+- [Sesión 7 · Grabación UD7 (Laravel)](https://youtu.be/biC1vPhTd0s)
+- [Sesión 8 · Grabación UD7 (Laravel)](https://youtu.be/mpl6JvqdOtQ)
+- [Sesión 9 · Grabación UD7 (Laravel)](https://youtu.be/vyJmzOfhVK0)
 
 ### Cursos y tutoriales externos de Laravel y React
 

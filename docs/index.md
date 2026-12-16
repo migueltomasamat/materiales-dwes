@@ -45,7 +45,7 @@ Apuntes, guías prácticas y recursos comunes del módulo **Desarrollo Web en En
 
     Guías técnicas transversales sobre Git y GitHub, Docker Compose, entorno LAMP y configuración de herramientas.
 
-    [:lucide-arrow-right: Consultar manuales](recursos/manuales.md)
+    [:lucide-arrow-right: Consultar manuales](recursos/manuales/index.md)
 
 -   :lucide-git-branch:{ .lg .middle } **Repositorios de código**
 

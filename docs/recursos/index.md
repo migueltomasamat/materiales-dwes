@@ -10,7 +10,7 @@ Materiales complementarios, guías de herramientas y referencias útiles para el
 
     Guías prácticas sobre Git/GitHub, Docker Compose, entorno LAMP y configuración del equipo.
 
-    [:lucide-arrow-right: Ver manuales](manuales.md)
+    [:lucide-arrow-right: Ver manuales](manuales/index.md)
 
 -   :lucide-git-branch:{ .lg .middle } **Repositorios de código**
 
