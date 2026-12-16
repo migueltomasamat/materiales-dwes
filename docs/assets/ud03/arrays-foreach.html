@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arrays en memoria y recorrido foreach en PHP</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.11);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.16);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 1.05fr 1.15fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 13px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.purple { background: var(--purple-soft); color: var(--purple); }
+
+  .code-box {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 13px 14px;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .code-line {
+    display: block;
+    padding: 1px 6px;
+    margin: 0 -6px;
+    border-radius: 4px;
+    transition: background-color 220ms var(--ease);
+  }
+  .code-line.hl {
+    background: rgba(96, 165, 250, 0.22);
+    border-left: 3px solid #60a5fa;
+    padding-left: 8px;
+  }
+  .code-line.hl-warn {
+    background: rgba(245, 158, 11, 0.2);
+    border-left: 3px solid #f59e0b;
+    padding-left: 8px;
+  }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .var { color: #fde68a; }
+  .str { color: #86efac; }
+  .num { color: #f9a8d4; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .mem-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+  .slots { display: flex; flex-direction: column; gap: 7px; }
+  .slot {
+    display: grid;
+    grid-template-columns: 132px 24px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    transition: transform 240ms var(--ease), border-color 240ms var(--ease), background-color 240ms var(--ease), opacity 240ms var(--ease);
+  }
+  .slot.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateX(4px);
+  }
+  .slot.added {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+  }
+  .slot.hole {
+    border-style: dashed;
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    opacity: 0.85;
+  }
+  .slot-key {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--purple);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 3px 7px;
+    border-radius: 6px;
+    text-align: center;
+  }
+  .slot.hole .slot-key {
+    color: var(--danger);
+    text-decoration: line-through;
+  }
+  .slot-arrow {
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .slot-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--fg);
+    word-break: break-word;
+  }
+  .slot-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--pill-bg);
+    color: var(--muted);
+  }
+  .slot.active .slot-tag { background: var(--accent); color: #ffffff; }
+  body[data-theme="dark"] .slot.active .slot-tag { color: #0b1220; }
+  .slot.added .slot-tag { background: var(--ok); color: var(--ok-fg); }
+  .slot.hole .slot-tag { background: var(--danger); color: #ffffff; }
+
+  .cursor-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .reg-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .reg {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+  .reg strong { color: var(--accent); }
+
+  .sub-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mini-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .mini-btn:hover { border-color: var(--accent); }
+  .mini-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .out-box {
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--fg);
+  }
+  .out-title {
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 780px) {
+    .stage { grid-template-columns: 1fr; }
+    .slot { grid-template-columns: 92px 20px 1fr auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 12 · UD3</span>
+        <span class="fig-title">Arrays en memoria y recorrido <code>foreach</code> (ProyectoNetflix)</span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. Indexado</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Asociativo</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. foreach</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. 2D y unset</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="panel">
+        <div class="panel-head">
+          <span>Código PHP 8.6</span>
+          <span class="badge" id="code-badge">Array indexado</span>
+        </div>
+        <div class="code-box" id="code-box"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Mapa ordenado en memoria (clave =&gt; valor)</span>
+          <span class="badge purple" id="mem-badge">count = 4</span>
+        </div>
+        <div class="mem-body">
+          <div class="slots" id="slots"></div>
+          <div class="cursor-bar" id="cursor-bar"></div>
+          <div class="out-box" id="out-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+
+  let currentStep = 0;
+  let foreachIdx = 0;
+  let playing = false;
+  let timer = null;
+
+  const playBtn = document.getElementById("play-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+  const codeBox = document.getElementById("code-box");
+  const codeBadge = document.getElementById("code-badge");
+  const memBadge = document.getElementById("mem-badge");
+  const slotsEl = document.getElementById("slots");
+  const cursorBar = document.getElementById("cursor-bar");
+  const outBox = document.getElementById("out-box");
+  const footerNote = document.getElementById("footer-note");
+
+  const peliculasAssoc = [
+    { key: "'titulo'", val: "'Dune: Parte Dos'", type: "string" },
+    { key: "'anio'", val: "2024", type: "int" },
+    { key: "'duracion'", val: "166", type: "int" },
+    { key: "'clasificacion'", val: "'+12'", type: "string" }
+  ];
+
+  function renderStep(step) {
+    currentStep = step;
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === step)));
+
+    if (step === 0) {
+      codeBadge.textContent = "Pelicula::$type";
+      codeBadge.className = "badge";
+      memBadge.textContent = "count($generos) === 4";
+      memBadge.className = "badge ok";
+      codeBox.innerHTML = [
+        `<span class="code-line"><span class="var">$generos</span> = [<span class="str">'Ciencia Ficción'</span>, <span class="str">'Acción'</span>, <span class="str">'Suspense'</span>];</span>`,
+        `<span class="code-line"><span class="cm">// Acceso por posición (0-index):</span></span>`,
+        `<span class="code-line"><span class="kw">echo</span> <span class="var">$generos</span>[<span class="num">0</span>]; <span class="cm">// Ciencia Ficción</span></span>`,
+        `<span class="code-line hl"><span class="var">$generos</span>[] = <span class="str">'Drama'</span>; <span class="cm">// añade en índice 3</span></span>`,
+        `<span class="code-line"><span class="kw">echo</span> <span class="kw">count</span>(<span class="var">$generos</span>); <span class="cm">// 4</span></span>`
+      ].join("");
+
+      slotsEl.innerHTML = [
+        slotHtml("0", "'Ciencia Ficción'", "string", ""),
+        slotHtml("1", "'Acción'", "string", ""),
+        slotHtml("2", "'Suspense'", "string", ""),
+        slotHtml("3", "'Drama'", "nuevo []", "added")
+      ].join("");
+
+      cursorBar.innerHTML = `<div class="reg-group"><span class="reg"><strong>$generos[0]</strong> → 'Ciencia Ficción'</span><span class="reg"><strong>in_array('Drama', $generos)</strong> → true</span></div>`;
+      outBox.innerHTML = `<div class="out-title">Salida generada</div>Ciencia Ficción · Total géneros: 4`;
+      footerNote.innerHTML = `<strong>Paso 1 · Array indexado:</strong> PHP asigna claves enteras consecutivas empezando en <code>0</code>. Usar <code>$generos[] = 'Drama'</code> equivale a <code>array_push()</code> y añade el elemento al final sin conocer el tamaño previo.`;
+    } else if (step === 1) {
+      codeBadge.textContent = "User::jsonSerialize()";
+      codeBadge.className = "badge purple";
+      memBadge.textContent = "4 pares clave => valor";
+      memBadge.className = "badge purple";
+      codeBox.innerHTML = [
+        `<span class="code-line"><span class="var">$pelicula</span> = [</span>`,
+        `<span class="code-line">    <span class="str">'titulo'</span>        =&gt; <span class="str">'Dune: Parte Dos'</span>,</span>`,
+        `<span class="code-line hl">    <span class="str">'anio'</span>          =&gt; <span class="num">2024</span>,</span>`,
+        `<span class="code-line">    <span class="str">'duracion'</span>      =&gt; <span class="num">166</span>,</span>`,
+        `<span class="code-line">    <span class="str">'clasificacion'</span> =&gt; <span class="str">'+12'</span>,</span>`,
+        `<span class="code-line">];</span>`,
+        `<span class="code-line hl"><span class="kw">echo</span> <span class="var">$pelicula</span>[<span class="str">'anio'</span>]; <span class="cm">// acceso O(1) por clave</span></span>`
+      ].join("");
+
+      slotsEl.innerHTML = peliculasAssoc.map((item, idx) =>
+        slotHtml(item.key, item.val, idx === 1 ? "leída" : item.type, idx === 1 ? "active" : "")
+      ).join("");
+
+      cursorBar.innerHTML = `<div class="reg-group"><span class="reg"><strong>array_keys($pelicula)</strong> → ['titulo', 'anio', 'duracion', 'clasificacion']</span></div>`;
+      outBox.innerHTML = `<div class="out-title">Salida generada</div>2024 (acceso directo sin recorrer el array)`;
+      footerNote.innerHTML = `<strong>Paso 2 · Array asociativo:</strong> todos los arrays de PHP son en realidad mapas ordenados. Como en <code>User::createFromArray($_POST)</code> de <em>ProyectoNetflix</em>, accedemos a cada campo mediante su clave textual en lugar de un número.`;
+    } else if (step === 2) {
+      codeBadge.textContent = "Bucle foreach";
+      codeBadge.className = "badge ok";
+      memBadge.textContent = `Iteración ${foreachIdx + 1} / ${peliculasAssoc.length}`;
+      memBadge.className = "badge ok";
+      const cur = peliculasAssoc[foreachIdx];
+      codeBox.innerHTML = [
+        `<span class="code-line"><span class="kw">foreach</span> (<span class="var">$pelicula</span> <span class="kw">as</span> <span class="var">$clave</span> =&gt; <span class="var">$valor</span>) {</span>`,
+        `<span class="code-line hl">    <span class="kw">echo</span> <span class="str">"&lt;li&gt;{$clave}: {$valor}&lt;/li&gt;"</span>;</span>`,
+        `<span class="code-line">}</span>`,
+        `<span class="code-line"><span class="cm">// No necesita count() ni índices numéricos</span></span>`,
+        `<span class="code-line"><span class="cm">// Pulsa en cada elemento para mover el cursor</span></span>`
+      ].join("");
+
+      slotsEl.innerHTML = peliculasAssoc.map((item, idx) =>
+        slotHtml(item.key, item.val, idx === foreachIdx ? "cursor ▶" : item.type, idx === foreachIdx ? "active" : "")
+      ).join("");
+
+      const itemsBtns = peliculasAssoc.map((item, idx) =>
+        `<button type="button" class="mini-btn ${idx === foreachIdx ? 'on' : ''}" data-fidx="${idx}">It. ${idx + 1}</button>`
+      ).join("");
+
+      cursorBar.innerHTML = `
+        <div class="reg-group">
+          <span class="reg"><strong>$clave</strong> = ${cur.key}</span>
+          <span class="reg"><strong>$valor</strong> = ${cur.val}</span>
+        </div>
+        <div class="sub-controls">${itemsBtns}</div>
+      `;
+
+      cursorBar.querySelectorAll("[data-fidx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopPlay();
+          foreachIdx = parseInt(btn.dataset.fidx, 10);
+          renderStep(2);
+        });
+      });
+
+      const renderedLines = peliculasAssoc.slice(0, foreachIdx + 1)
+        .map(it => `&lt;li&gt;${it.key.replace(/'/g, "")}: ${it.val.replace(/'/g, "")}&lt;/li&gt;`)
+        .join("<br>");
+      outBox.innerHTML = `<div class="out-title">HTML acumulado hasta iteración ${foreachIdx + 1}</div>${renderedLines}`;
+      footerNote.innerHTML = `<strong>Paso 3 · Recorrido <code>foreach</code>:</strong> en cada vuelta PHP copia la clave actual en <code>$clave</code> y su valor en <code>$valor</code>. Funciona igual en arrays indexados, asociativos o con huecos.`;
+    } else {
+      codeBadge.textContent = "Array 2D + unset()";
+      codeBadge.className = "badge warn";
+      memBadge.textContent = "count = 2 (índices 0 y 2)";
+      memBadge.className = "badge warn";
+      codeBox.innerHTML = [
+        `<span class="code-line"><span class="var">$catalogo</span> = [</span>`,
+        `<span class="code-line">    <span class="num">0</span> =&gt; [<span class="str">'titulo'</span> =&gt; <span class="str">'Dune'</span>, <span class="str">'anio'</span> =&gt; <span class="num">2024</span>],</span>`,
+        `<span class="code-line">    <span class="num">1</span> =&gt; [<span class="str">'titulo'</span> =&gt; <span class="str">'Avatar'</span>, <span class="str">'anio'</span> =&gt; <span class="num">2022</span>],</span>`,
+        `<span class="code-line">    <span class="num">2</span> =&gt; [<span class="str">'titulo'</span> =&gt; <span class="str">'Interstellar'</span>, <span class="str">'anio'</span> =&gt; <span class="num">2014</span>],</span>`,
+        `<span class="code-line">];</span>`,
+        `<span class="code-line hl-warn"><span class="kw">unset</span>(<span class="var">$catalogo</span>[<span class="num">1</span>]); <span class="cm">// deja hueco en clave 1</span></span>`,
+        `<span class="code-line"><span class="cm">// $catalogo[2]['titulo'] sigue siendo 'Interstellar'</span></span>`
+      ].join("");
+
+      slotsEl.innerHTML = [
+        slotHtml("0", "['titulo' => 'Dune', 'anio' => 2024]", "array", ""),
+        slotHtml("1", "(eliminado con unset — hueco)", "undef", "hole"),
+        slotHtml("2", "['titulo' => 'Interstellar', 'anio' => 2014]", "array", "active")
+      ].join("");
+
+      cursorBar.innerHTML = `<div class="reg-group"><span class="reg"><strong>isset($catalogo[1])</strong> → false</span><span class="reg"><strong>array_values($catalogo)</strong> → reindexa [0, 1]</span></div>`;
+      outBox.innerHTML = `<div class="out-title">Precaución con bucles</div>Un <code>for ($i=0; $i&lt;count($catalogo); $i++)</code> fallaría en <code>$i=1</code>. Usa siempre <code>foreach</code> o reindexa con <code>array_values()</code>.`;
+      footerNote.innerHTML = `<strong>Paso 4 · Arrays bidimensionales y <code>unset()</code>:</strong> al anidar arrays asociativos modelamos tablas de registros (como un listado de películas o usuarios). Borrar una clave con <code>unset()</code> <strong>no reordena los índices</strong>, por eso <code>foreach</code> evita errores de clave inexistente.`;
+    }
+    syncParent();
+  }
+
+  function slotHtml(k, v, tag, cls) {
+    return `<div class="slot ${cls}">
+      <span class="slot-key">${k}</span>
+      <span class="slot-arrow">=&gt;</span>
+      <span class="slot-val">${v}</span>
+      <span class="slot-tag">${tag}</span>
+    </div>`;
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+
+  function playSequence(idx) {
+    const seq = [
+      () => { foreachIdx = 0; renderStep(0); },
+      () => { renderStep(1); },
+      () => { foreachIdx = 0; renderStep(2); },
+      () => { foreachIdx = 1; renderStep(2); },
+      () => { foreachIdx = 2; renderStep(2); },
+      () => { foreachIdx = 3; renderStep(2); },
+      () => { renderStep(3); }
+    ];
+    if (idx >= seq.length) { stopPlay(); return; }
+    seq[idx]();
+    timer = setTimeout(() => playSequence(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playSequence(0);
+  });
+
+  resetBtn.addEventListener("click", () => {
+    stopPlay();
+    foreachIdx = 0;
+    renderStep(0);
+  });
+
+  stepBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      stopPlay();
+      const s = parseInt(b.dataset.step, 10);
+      if (s === 2) foreachIdx = 0;
+      renderStep(s);
+    });
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "arrays-foreach", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    renderStep(0);
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>

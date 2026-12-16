@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ciclo de formularios HTTP (GET, POST y subida $_FILES)</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .modebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 18px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .mode-lbl {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .mode-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 650;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .tab:hover { border-color: var(--accent); color: var(--fg); }
+  .tab[aria-pressed="true"] {
+    background: var(--purple-soft);
+    border-color: var(--purple);
+    color: var(--purple);
+  }
+
+  .pipeline {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .node {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    opacity: 0.52;
+    transform: translateY(0);
+    transition: opacity 240ms var(--ease), border-color 240ms var(--ease), transform 240ms var(--ease), box-shadow 240ms var(--ease);
+  }
+  .node.done { opacity: 0.85; border-color: var(--border); }
+  .node.active {
+    opacity: 1;
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  }
+  body[data-theme="dark"] .node.active {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+  }
+
+  .node-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .step-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--muted);
+  }
+  .node.active .step-num { background: var(--accent); color: #ffffff; }
+  body[data-theme="dark"] .node.active .step-num { color: #0b1220; }
+  .node-zone {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .node-title { font-size: 13px; font-weight: 700; color: var(--fg); }
+
+  .node-code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    flex: 1;
+  }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .str { color: #86efac; }
+  .var { color: #fde68a; }
+  .hl { color: #fca5a5; font-weight: 700; }
+  .cm { color: #94a3b8; }
+
+  .node-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--pill-bg);
+  }
+  .node.active .node-tag {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 900px) {
+    .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .pipeline { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 14 · UD3</span>
+        <span class="fig-title">Formularios HTML, peticiones HTTP y subida <code>$_FILES</code></span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. Formulario</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. HTTP</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. PHP 8.6</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Disco / Resp.</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="modebar">
+      <span class="mode-lbl">Escenario ProyectoNetflix</span>
+      <div class="mode-tabs">
+        <button class="tab" data-mode="files" type="button" aria-pressed="true">POST + $_FILES (/movie)</button>
+        <button class="tab" data-mode="post" type="button" aria-pressed="false">POST (/signin)</button>
+        <button class="tab" data-mode="get" type="button" aria-pressed="false">GET (/buscar)</button>
+      </div>
+    </div>
+
+    <div class="pipeline" id="pipeline"></div>
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+
+  let currentMode = "files";
+  let currentStep = 0;
+  let playing = false;
+  let timer = null;
+
+  const playBtn = document.getElementById("play-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+  const modeTabs = Array.from(document.querySelectorAll(".tab"));
+  const pipelineEl = document.getElementById("pipeline");
+  const footerNote = document.getElementById("footer-note");
+
+  const SCENARIOS = {
+    files: {
+      nodes: [
+        {
+          zone: "Navegador",
+          title: "admin.movie.add.php",
+          code: `<span class="kw">&lt;form</span> action=<span class="str">"/movie"</span>\n  method=<span class="str">"post"</span>\n  <span class="hl">enctype="multipart/form-data"</span>&gt;\n  &lt;input name=<span class="str">"titulo"</span>&gt;\n  &lt;input name=<span class="str">"caratula"</span>\n         type=<span class="str">"file"</span>&gt;\n<span class="kw">&lt;/form&gt;</span>`,
+          tag: "Sin enctype no se envía el binario"
+        },
+        {
+          zone: "Red · HTTP",
+          title: "Petición multipart",
+          code: `<span class="kw">POST</span> /movie HTTP/1.1\nContent-Type: <span class="hl">multipart/form-data;</span>\n  boundary=---NFX\n\n---NFX\nname=<span class="str">"titulo"</span> → <span class="str">Dune</span>\n---NFX\nname=<span class="str">"caratula"</span>; filename=<span class="str">"dune.jpg"</span>\n<span class="cm">[bytes binarios JPEG]</span>`,
+          tag: "Cuerpo dividido por boundary"
+        },
+        {
+          zone: "Servidor PHP",
+          title: "$_POST y $_FILES",
+          code: `<span class="var">$_POST</span>[<span class="str">'titulo'</span>] = <span class="str">'Dune'</span>;\n\n<span class="var">$_FILES</span>[<span class="str">'caratula'</span>] = [\n  <span class="str">'name'</span>     =&gt; <span class="str">'dune.jpg'</span>,\n  <span class="str">'type'</span>     =&gt; <span class="str">'image/jpeg'</span>,\n  <span class="str">'tmp_name'</span> =&gt; <span class="hl">'/tmp/phpX8kQ'</span>,\n  <span class="str">'error'</span>    =&gt; <span class="str">0</span>, <span class="cm">// OK</span>\n  <span class="str">'size'</span>     =&gt; <span class="str">248190</span>\n];`,
+          tag: "Archivo guardado en /tmp/"
+        },
+        {
+          zone: "Disco + Respuesta",
+          title: "manageFiles() → /uploads",
+          code: `<span class="kw">if</span> (<span class="var">$_FILES</span>[<span class="str">'caratula'</span>][<span class="str">'error'</span>]\n    === UPLOAD_ERR_OK) {\n  <span class="hl">move_uploaded_file</span>(\n    <span class="str">'/tmp/phpX8kQ'</span>,\n    <span class="str">'uploads/dune.jpg'</span>\n  );\n}\n<span class="cm">// HTTP 302 → /movie</span>`,
+          tag: "Persistencia segura en disco"
+        }
+      ],
+      notes: [
+        `<strong>Paso 1 · Formulario con archivo:</strong> para subir carátulas en <code>admin.movie.add.php</code>, el formulario <em>debe</em> usar <code>method="post"</code> y <code>enctype="multipart/form-data"</code> junto a <code>&lt;input type="file"&gt;</code>.`,
+        `<strong>Paso 2 · Petición multipart:</strong> el navegador separa cada campo de texto y cada fichero binario mediante una cadena delimitadora (<code>boundary</code>) dentro del cuerpo HTTP.`,
+        `<strong>Paso 3 · Superglobales PHP 8.6:</strong> PHP coloca los textos en <code>$_POST</code> y deposita el archivo subido en una ruta temporal (<code>tmp_name</code>), exponiendo sus metadatos en <code>$_FILES</code> (sujeto a <code>upload_max_filesize</code> y <code>post_max_size</code> en <code>php.ini</code>).`,
+        `<strong>Paso 4 · Movimiento definitivo:</strong> si no se mueve antes de acabar el script, PHP borra el archivo de <code>/tmp/</code>. Usar <code>move_uploaded_file()</code> garantiza que el archivo procede realmente de una subida HTTP válida.`
+      ]
+    },
+    post: {
+      nodes: [
+        {
+          zone: "Navegador",
+          title: "frontend/login.html",
+          code: `<span class="kw">&lt;form</span> action=<span class="str">"/signin"</span>\n  method=<span class="hl">"post"</span>&gt;\n  &lt;input name=<span class="str">"email"</span>\n         type=<span class="str">"email"</span>&gt;\n  &lt;input name=<span class="str">"password"</span>\n         type=<span class="str">"password"</span>&gt;\n<span class="kw">&lt;/form&gt;</span>`,
+          tag: "Credenciales nunca en GET"
+        },
+        {
+          zone: "Red · HTTP",
+          title: "Cuerpo URL-encoded",
+          code: `<span class="kw">POST</span> /signin HTTP/1.1\nContent-Type:\n  application/x-www-form-urlencoded\n\n<span class="hl">email=elena%40nfx.es&amp;password=••••</span>\n<span class="cm">// No visible en la barra URL</span>`,
+          tag: "Datos en el body (proteger con HTTPS)"
+        },
+        {
+          zone: "Servidor PHP",
+          title: "UserController::signin()",
+          code: `<span class="var">$email</span> = <span class="var">$_POST</span>[<span class="str">'email'</span>] ?? <span class="str">''</span>;\n<span class="var">$pass</span>  = <span class="var">$_POST</span>[<span class="str">'password'</span>] ?? <span class="str">''</span>;\n\n<span class="cm">// Validación y comprobación</span>\n<span class="cm">// contra UserModel</span>`,
+          tag: "Lectura segura con operador ??"
+        },
+        {
+          zone: "Respuesta HTTP",
+          title: "Redirección / Panel",
+          code: `<span class="kw">HTTP/1.1</span> <span class="hl">302 Found</span>\nLocation: /welcome\n\n<span class="cm">// Patrón PRG (Post-Redirect-Get)</span>\n<span class="cm">// evita reenvío al recargar</span>`,
+          tag: "Acceso validado"
+        }
+      ],
+      notes: [
+        `<strong>Paso 1 · Formulario <code>POST</code>:</strong> en el login (<code>frontend/login.html</code>) o alta de usuarios (<code>admin.users.create.php</code>) usamos <code>POST</code> para no exponer contraseñas en la URL ni en el historial del navegador.`,
+        `<strong>Paso 2 · Cuerpo HTTP:</strong> los pares <code>clave=valor</code> viajan codificados en el cuerpo de la petición (<code>application/x-www-form-urlencoded</code>). En producción siempre sobre HTTPS.`,
+        `<strong>Paso 3 · Recepción en <code>$_POST</code>:</strong> PHP decodifica automáticamente el cuerpo en el array asociativo <code>$_POST</code>. Usamos <code>??</code> o <code>isset()</code> antes de leer cada campo.`,
+        `<strong>Paso 4 · Respuesta y PRG:</strong> tras procesar un <code>POST</code> que modifica estado o inicia sesión, redirigimos con <code>header('Location: ...')</code> para evitar reenvíos duplicados al pulsar F5.`
+      ]
+    },
+    get: {
+      nodes: [
+        {
+          zone: "Navegador",
+          title: "Buscador de catálogo",
+          code: `<span class="kw">&lt;form</span> action=<span class="str">"/buscar"</span>\n  method=<span class="hl">"get"</span>&gt;\n  &lt;input name=<span class="str">"genero"</span>&gt;\n  &lt;input name=<span class="str">"anio"</span>\n         type=<span class="str">"number"</span>&gt;\n<span class="kw">&lt;/form&gt;</span>`,
+          tag: "Ideal para búsquedas y filtros"
+        },
+        {
+          zone: "Red · HTTP",
+          title: "Query String en URL",
+          code: `<span class="kw">GET</span> /buscar<span class="hl">?genero=scifi&amp;anio=2024</span>\nHTTP/1.1\nHost: netflix.local\n\n<span class="cm">// Sin cuerpo (body vacío)</span>\n<span class="cm">// URL compartible / marcador</span>`,
+          tag: "Visible en URL y logs"
+        },
+        {
+          zone: "Servidor PHP",
+          title: "Array $_GET",
+          code: `<span class="var">$genero</span> = <span class="var">$_GET</span>[<span class="str">'genero'</span>] ?? <span class="str">''</span>;\n<span class="var">$anio</span>   = (int)(<span class="var">$_GET</span>[<span class="str">'anio'</span>] ?? <span class="num">0</span>);\n\n<span class="cm">// Escapar al imprimir en HTML:</span>\n<span class="hl">htmlspecialchars</span>(<span class="var">$genero</span>);`,
+          tag: "Prevenir XSS con htmlspecialchars"
+        },
+        {
+          zone: "Respuesta HTTP",
+          title: "Listado filtrado HTML",
+          code: `<span class="kw">HTTP/1.1</span> <span class="str">200 OK</span>\nContent-Type: text/html\n\n&lt;h2&gt;Resultados: scifi (2024)&lt;/h2&gt;\n&lt;ul&gt;&lt;li&gt;Dune: Parte Dos&lt;/li&gt;&lt;/ul&gt;`,
+          tag: "Idempotente y cacheable"
+        }
+      ],
+      notes: [
+        `<strong>Paso 1 · Formulario <code>GET</code>:</strong> apropiado para consultas que no modifican datos en el servidor (buscar películas, filtrar por género o paginar resultados).`,
+        `<strong>Paso 2 · Parámetros en la URL:</strong> el navegador añade <code>?clave1=valor1&amp;clave2=valor2</code> a la dirección. El usuario puede copiar el enlace o guardarlo en favoritos.`,
+        `<strong>Paso 3 · Recepción en <code>$_GET</code>:</strong> PHP puebla <code>$_GET</code> automáticamente. Recuerda validar el tipo y escapar siempre cualquier texto antes de imprimirlo en HTML con <code>htmlspecialchars()</code> para evitar ataques XSS.`,
+        `<strong>Paso 4 · Respuesta HTML:</strong> el servidor devuelve <code>200 OK</code> con el listado filtrado sin haber alterado el estado de la aplicación.`
+      ]
+    }
+  };
+
+  function render() {
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === currentStep)));
+    modeTabs.forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.mode === currentMode)));
+
+    const sc = SCENARIOS[currentMode];
+    pipelineEl.innerHTML = sc.nodes.map((n, idx) => {
+      const cls = idx === currentStep ? "active" : (idx < currentStep ? "done" : "");
+      return `<div class="node ${cls}" data-idx="${idx}">
+        <div class="node-top">
+          <span class="step-num">Paso ${idx + 1}</span>
+          <span class="node-zone">${n.zone}</span>
+        </div>
+        <div class="node-title">${n.title}</div>
+        <div class="node-code">${n.code}</div>
+        <div class="node-tag">${n.tag}</div>
+      </div>`;
+    }).join("");
+
+    pipelineEl.querySelectorAll(".node").forEach((card) => {
+      card.style.cursor = "pointer";
+      card.addEventListener("click", () => {
+        stopPlay();
+        currentStep = parseInt(card.dataset.idx, 10);
+        render();
+      });
+    });
+
+    footerNote.innerHTML = sc.notes[currentStep];
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+
+  function playFrom(idx) {
+    if (idx > 3) { stopPlay(); return; }
+    currentStep = idx;
+    render();
+    timer = setTimeout(() => playFrom(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+
+  resetBtn.addEventListener("click", () => {
+    stopPlay();
+    currentStep = 0;
+    render();
+  });
+
+  stepBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      stopPlay();
+      currentStep = parseInt(b.dataset.step, 10);
+      render();
+    });
+  });
+
+  modeTabs.forEach((t) => {
+    t.addEventListener("click", () => {
+      stopPlay();
+      currentMode = t.dataset.mode;
+      currentStep = 0;
+      render();
+    });
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "formularios-subida", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    render();
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>

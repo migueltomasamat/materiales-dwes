@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Paso de parámetros por valor vs. por referencia (&amp;)</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .col {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .col-title { font-size: 12.5px; font-weight: 700; }
+  .sig {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .sig.val { background: var(--accent-soft); color: var(--accent); }
+  .sig.ref { background: var(--purple-soft); color: var(--purple); }
+
+  .svg-wrap {
+    padding: 12px 12px 6px;
+    width: 100%;
+  }
+  svg { width: 100%; height: auto; display: block; }
+
+  .col-code {
+    margin: 0 12px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    padding: 10px 12px;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .cl { display: block; padding: 1px 5px; margin: 0 -5px; border-radius: 4px; }
+  .cl.on { background: rgba(96, 165, 250, 0.22); border-left: 3px solid #60a5fa; padding-left: 7px; }
+  .cl.on-ref { background: rgba(167, 139, 250, 0.24); border-left: 3px solid #a78bfa; padding-left: 7px; }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .var { color: #fde68a; }
+  .num { color: #f9a8d4; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .svg-frame {
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1.4;
+    transition: opacity 280ms var(--ease), stroke 280ms var(--ease);
+  }
+  .svg-frame.active { stroke: var(--accent); }
+  .svg-frame.active-ref { stroke: var(--purple); }
+  .svg-frame.dim { opacity: 0.35; stroke-dasharray: 5 4; }
+
+  .svg-cell {
+    fill: var(--card);
+    stroke: var(--border);
+    stroke-width: 1.6;
+    transition: fill 280ms var(--ease), stroke 280ms var(--ease), opacity 280ms var(--ease);
+  }
+  .svg-cell.hl { stroke: var(--accent); fill: var(--accent-soft); }
+  .svg-cell.changed { stroke: var(--warn); fill: var(--warn-soft); }
+  .svg-cell.ref-changed { stroke: var(--purple); fill: var(--purple-soft); }
+  .svg-cell.gone { opacity: 0.25; stroke-dasharray: 4 3; }
+
+  .svg-lbl { fill: var(--muted); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  .svg-var { fill: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; }
+  .svg-val { fill: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 800; }
+  .svg-addr { fill: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+  .svg-note { fill: var(--muted); font-size: 11px; font-weight: 600; }
+
+  .wire {
+    fill: none;
+    stroke-width: 2;
+    transition: opacity 260ms var(--ease);
+  }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 780px) {
+    .stage { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 13 · UD3</span>
+        <span class="fig-title">Paso de parámetros: por valor vs. por referencia (<code>&amp;</code>)</span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. Inicio</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Llamada</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. Modificar</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Retorno</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <!-- LEFT: BY VALUE -->
+      <div class="col">
+        <div class="col-head">
+          <span class="col-title">Paso por valor (por defecto)</span>
+          <span class="sig val">float $precio</span>
+        </div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 360 225" aria-label="Memoria en paso por valor">
+            <defs>
+              <marker id="arr-val" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+              </marker>
+            </defs>
+            <!-- Main scope -->
+            <rect x="10" y="10" width="340" height="84" rx="10" class="svg-frame" id="v-main-frame" />
+            <text x="22" y="28" class="svg-lbl">Ámbito principal (suscripción)</text>
+            <rect x="24" y="38" width="150" height="44" rx="8" class="svg-cell" id="v-orig-cell" />
+            <text x="36" y="56" class="svg-var">$cuota</text>
+            <text x="128" y="55" class="svg-addr">0x104A</text>
+            <text x="36" y="74" class="svg-val" id="v-orig-val">12.99 €</text>
+            <text x="190" y="64" class="svg-note" id="v-orig-status">Valor inicial</text>
+
+            <!-- Copy arrow -->
+            <path d="M 99 84 L 99 124" class="wire" stroke="var(--accent)" stroke-dasharray="5 3" marker-end="url(#arr-val)" id="v-arrow" />
+            <text x="110" y="110" class="svg-note" id="v-arrow-lbl" fill="var(--accent)">Copia independiente</text>
+
+            <!-- Function scope -->
+            <rect x="10" y="128" width="340" height="86" rx="10" class="svg-frame" id="v-fn-frame" />
+            <text x="22" y="146" class="svg-lbl">Marco aplicarDescuento($precio)</text>
+            <rect x="24" y="156" width="150" height="44" rx="8" class="svg-cell" id="v-copy-cell" />
+            <text x="36" y="174" class="svg-var">$precio</text>
+            <text x="128" y="173" class="svg-addr">0x208F</text>
+            <text x="36" y="192" class="svg-val" id="v-copy-val">12.99 €</text>
+            <text x="190" y="182" class="svg-note" id="v-copy-status">En espera</text>
+          </svg>
+        </div>
+        <div class="col-code" id="code-val"></div>
+      </div>
+
+      <!-- RIGHT: BY REFERENCE -->
+      <div class="col">
+        <div class="col-head">
+          <span class="col-title">Paso por referencia (<code>&amp;</code>)</span>
+          <span class="sig ref">float &amp;$precio</span>
+        </div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 360 225" aria-label="Memoria en paso por referencia">
+            <defs>
+              <marker id="arr-ref" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--purple)" />
+              </marker>
+            </defs>
+            <!-- Main scope -->
+            <rect x="10" y="10" width="340" height="84" rx="10" class="svg-frame" id="r-main-frame" />
+            <text x="22" y="28" class="svg-lbl">Ámbito principal (suscripción)</text>
+            <rect x="24" y="38" width="150" height="44" rx="8" class="svg-cell" id="r-orig-cell" />
+            <text x="36" y="56" class="svg-var">$cuota</text>
+            <text x="128" y="55" class="svg-addr">0x308C</text>
+            <text x="36" y="74" class="svg-val" id="r-orig-val">12.99 €</text>
+            <text x="190" y="64" class="svg-note" id="r-orig-status">Valor inicial</text>
+
+            <!-- Reference pointer arrow (points UP to same address) -->
+            <path d="M 99 154 L 99 86" class="wire" stroke="var(--purple)" marker-end="url(#arr-ref)" id="r-arrow" />
+            <text x="110" y="110" class="svg-note" id="r-arrow-lbl" fill="var(--purple)">Alias a 0x308C</text>
+
+            <!-- Function scope -->
+            <rect x="10" y="128" width="340" height="86" rx="10" class="svg-frame" id="r-fn-frame" />
+            <text x="22" y="146" class="svg-lbl">Marco aplicarDescuentoRef(&amp;$precio)</text>
+            <rect x="24" y="156" width="150" height="44" rx="8" class="svg-cell" id="r-alias-cell" />
+            <text x="36" y="174" class="svg-var">&amp;$precio</text>
+            <text x="120" y="173" class="svg-addr">→ 0x308C</text>
+            <text x="36" y="192" class="svg-val" id="r-alias-val">12.99 €</text>
+            <text x="190" y="182" class="svg-note" id="r-alias-status">En espera</text>
+          </svg>
+        </div>
+        <div class="col-code" id="code-ref"></div>
+      </div>
+    </div>
+
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+  let playing = false;
+  let timer = null;
+
+  const playBtn = document.getElementById("play-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+  const footerNote = document.getElementById("footer-note");
+
+  const el = (id) => document.getElementById(id);
+
+  function renderCode(step) {
+    const valLines = [
+      `<span class="cl ${step===0?'on':''}"><span class="var">$cuota</span> = <span class="num">12.99</span>;</span>`,
+      `<span class="cl ${step===1?'on':''}">aplicarDescuento(<span class="var">$cuota</span>);</span>`,
+      `<span class="cl ${step===2?'on':''}">  <span class="cm">// dentro:</span> <span class="var">$precio</span> = round(<span class="var">$precio</span> * <span class="num">0.80</span>, <span class="num">2</span>);</span>`,
+      `<span class="cl ${step===3?'on':''}"><span class="kw">echo</span> <span class="var">$cuota</span>; <span class="cm">// 12.99 (sin cambios)</span></span>`
+    ];
+    const refLines = [
+      `<span class="cl ${step===0?'on-ref':''}"><span class="var">$cuota</span> = <span class="num">12.99</span>;</span>`,
+      `<span class="cl ${step===1?'on-ref':''}">aplicarDescuentoRef(<span class="var">$cuota</span>);</span>`,
+      `<span class="cl ${step===2?'on-ref':''}">  <span class="cm">// dentro:</span> <span class="var">$precio</span> = round(<span class="var">$precio</span> * <span class="num">0.80</span>, <span class="num">2</span>);</span>`,
+      `<span class="cl ${step===3?'on-ref':''}"><span class="kw">echo</span> <span class="var">$cuota</span>; <span class="cm">// 10.39 (modificada)</span></span>`
+    ];
+    el("code-val").innerHTML = valLines.join("");
+    el("code-ref").innerHTML = refLines.join("");
+  }
+
+  function renderStep(step) {
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === step)));
+    renderCode(step);
+
+    // Reset base classes
+    el("v-main-frame").setAttribute("class", "svg-frame");
+    el("v-fn-frame").setAttribute("class", "svg-frame");
+    el("v-orig-cell").setAttribute("class", "svg-cell");
+    el("v-copy-cell").setAttribute("class", "svg-cell");
+
+    el("r-main-frame").setAttribute("class", "svg-frame");
+    el("r-fn-frame").setAttribute("class", "svg-frame");
+    el("r-orig-cell").setAttribute("class", "svg-cell");
+    el("r-alias-cell").setAttribute("class", "svg-cell");
+
+    if (step === 0) {
+      el("v-main-frame").setAttribute("class", "svg-frame active");
+      el("v-orig-cell").setAttribute("class", "svg-cell hl");
+      el("v-orig-val").textContent = "12.99 €";
+      el("v-orig-status").textContent = "Reservada en 0x104A";
+      el("v-fn-frame").setAttribute("class", "svg-frame dim");
+      el("v-copy-cell").setAttribute("class", "svg-cell gone");
+      el("v-copy-val").textContent = "—";
+      el("v-copy-status").textContent = "Aún no invocada";
+      el("v-arrow").style.opacity = "0.15";
+      el("v-arrow-lbl").style.opacity = "0.15";
+
+      el("r-main-frame").setAttribute("class", "svg-frame active-ref");
+      el("r-orig-cell").setAttribute("class", "svg-cell ref-changed");
+      el("r-orig-val").textContent = "12.99 €";
+      el("r-orig-status").textContent = "Reservada en 0x308C";
+      el("r-fn-frame").setAttribute("class", "svg-frame dim");
+      el("r-alias-cell").setAttribute("class", "svg-cell gone");
+      el("r-alias-val").textContent = "—";
+      el("r-alias-status").textContent = "Aún no invocada";
+      el("r-arrow").style.opacity = "0.15";
+      el("r-arrow-lbl").style.opacity = "0.15";
+
+      footerNote.innerHTML = `<strong>Paso 1 · Variables iniciales:</strong> definimos la cuota mensual del plan Estándar de <em>ProyectoNetflix</em> (<code>$cuota = 12.99</code>) en el ámbito principal antes de llamar a cada función.`;
+    } else if (step === 1) {
+      el("v-fn-frame").setAttribute("class", "svg-frame active");
+      el("v-orig-val").textContent = "12.99 €";
+      el("v-orig-status").textContent = "Intacta (0x104A)";
+      el("v-copy-cell").setAttribute("class", "svg-cell hl");
+      el("v-copy-val").textContent = "12.99 €";
+      el("v-copy-status").textContent = "Copia en 0x208F";
+      el("v-arrow").style.opacity = "1";
+      el("v-arrow-lbl").style.opacity = "1";
+
+      el("r-fn-frame").setAttribute("class", "svg-frame active-ref");
+      el("r-orig-cell").setAttribute("class", "svg-cell ref-changed");
+      el("r-orig-val").textContent = "12.99 €";
+      el("r-orig-status").textContent = "Compartida (0x308C)";
+      el("r-alias-cell").setAttribute("class", "svg-cell ref-changed");
+      el("r-alias-val").textContent = "12.99 €";
+      el("r-alias-status").textContent = "Mismo dato, sin copia";
+      el("r-arrow").style.opacity = "1";
+      el("r-arrow-lbl").style.opacity = "1";
+
+      footerNote.innerHTML = `<strong>Paso 2 · Invocación:</strong> por valor (izquierda) PHP crea una <strong>copia independiente</strong> en otra celda de memoria (<code>0x208F</code>). Con <code>&amp;</code> (derecha) <code>$precio</code> apunta exactamente a la misma dirección <code>0x308C</code>.`;
+    } else if (step === 2) {
+      el("v-fn-frame").setAttribute("class", "svg-frame active");
+      el("v-orig-val").textContent = "12.99 €";
+      el("v-orig-status").textContent = "Sin cambios";
+      el("v-copy-cell").setAttribute("class", "svg-cell changed");
+      el("v-copy-val").textContent = "10.39 €";
+      el("v-copy-status").textContent = "Solo cambia la copia";
+      el("v-arrow").style.opacity = "0.4";
+      el("v-arrow-lbl").style.opacity = "0.4";
+
+      el("r-fn-frame").setAttribute("class", "svg-frame active-ref");
+      el("r-orig-cell").setAttribute("class", "svg-cell ref-changed");
+      el("r-orig-val").textContent = "10.39 €";
+      el("r-orig-status").textContent = "¡Actualizada al instante!";
+      el("r-alias-cell").setAttribute("class", "svg-cell ref-changed");
+      el("r-alias-val").textContent = "10.39 €";
+      el("r-alias-status").textContent = "Escribe en 0x308C";
+      el("r-arrow").style.opacity = "1";
+      el("r-arrow-lbl").style.opacity = "1";
+
+      footerNote.innerHTML = `<strong>Paso 3 · Modificación dentro de la función:</strong> al aplicar el 20 % de descuento (<code>* 0.80</code>), en el paso por valor solo se altera la copia local <code>0x208F</code>; en el paso por referencia se modifica directamente la celda original <code>0x308C</code>.`;
+    } else {
+      el("v-main-frame").setAttribute("class", "svg-frame active");
+      el("v-orig-cell").setAttribute("class", "svg-cell hl");
+      el("v-orig-val").textContent = "12.99 €";
+      el("v-orig-status").textContent = "Sigue en 12.99 €";
+      el("v-fn-frame").setAttribute("class", "svg-frame dim");
+      el("v-copy-cell").setAttribute("class", "svg-cell gone");
+      el("v-copy-val").textContent = "liberada";
+      el("v-copy-status").textContent = "Marco destruido";
+      el("v-arrow").style.opacity = "0.15";
+      el("v-arrow-lbl").style.opacity = "0.15";
+
+      el("r-main-frame").setAttribute("class", "svg-frame active-ref");
+      el("r-orig-cell").setAttribute("class", "svg-cell ref-changed");
+      el("r-orig-val").textContent = "10.39 €";
+      el("r-orig-status").textContent = "Conserva 10.39 €";
+      el("r-fn-frame").setAttribute("class", "svg-frame dim");
+      el("r-alias-cell").setAttribute("class", "svg-cell gone");
+      el("r-alias-val").textContent = "liberada";
+      el("r-alias-status").textContent = "Marco destruido";
+      el("r-arrow").style.opacity = "0.15";
+      el("r-arrow-lbl").style.opacity = "0.15";
+
+      footerNote.innerHTML = `<strong>Paso 4 · Al retornar:</strong> el marco local de la función desaparece. En el paso por valor <code>$cuota</code> vale <strong>12.99 €</strong> (habría que usar <code>return</code> para conservar el cambio); en el paso por referencia <code>$cuota</code> conserva <strong>10.39 €</strong> (igual que funciones nativas como <code>sort(&amp;$array)</code>).`;
+    }
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+
+  function playFrom(idx) {
+    if (idx > 3) { stopPlay(); return; }
+    renderStep(idx);
+    timer = setTimeout(() => playFrom(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+
+  resetBtn.addEventListener("click", () => { stopPlay(); renderStep(0); });
+
+  stepBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      stopPlay();
+      renderStep(parseInt(b.dataset.step, 10));
+    });
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "valor-vs-referencia", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    renderStep(0);
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>
