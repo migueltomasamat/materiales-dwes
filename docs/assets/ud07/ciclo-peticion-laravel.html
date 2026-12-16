@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ciclo de vida de una petición HTTP en Laravel 13</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --laravel: #e11d48;
+    --laravel-soft: rgba(225, 29, 72, 0.11);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --laravel: #fb7185;
+    --laravel-soft: rgba(251, 113, 133, 0.16);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .pipeline-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 12px 8px;
+  }
+
+  svg.pipeline {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .node-box {
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1.6;
+    transition: fill 260ms var(--ease), stroke 260ms var(--ease), stroke-width 260ms var(--ease);
+    cursor: pointer;
+  }
+  .node-group.active .node-box {
+    stroke-width: 2.4;
+  }
+  .node-group.done .node-box {
+    stroke: var(--ok);
+    fill: var(--ok-soft);
+  }
+  .node-group.active[data-tone="laravel"] .node-box { stroke: var(--laravel); fill: var(--laravel-soft); }
+  .node-group.active[data-tone="warn"] .node-box { stroke: var(--warn); fill: var(--warn-soft); }
+  .node-group.active[data-tone="accent"] .node-box { stroke: var(--accent); fill: var(--accent-soft); }
+  .node-group.active[data-tone="purple"] .node-box { stroke: var(--purple); fill: var(--purple-soft); }
+  .node-group.active[data-tone="ok"] .node-box { stroke: var(--ok); fill: var(--ok-soft); }
+
+  .node-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    fill: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .node-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    fill: var(--fg);
+  }
+  .node-sub {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    fill: var(--muted);
+  }
+  .conn {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 2;
+    transition: stroke 260ms var(--ease);
+  }
+  .conn.lit { stroke: var(--accent); }
+  .conn.done { stroke: var(--ok); }
+
+  .pulse-dot {
+    fill: var(--accent);
+    transition: cx 380ms var(--ease), cy 380ms var(--ease), fill 240ms var(--ease);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--pill-bg);
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .file-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  pre.code {
+    margin: 0;
+    padding: 13px 14px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.8px;
+    line-height: 1.55;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cls { color: #fbbf24; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .state-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex: 1;
+  }
+  .kv-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .kv-k {
+    font-weight: 650;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .kv-v {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--fg);
+    text-align: right;
+    word-break: break-word;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.laravel { background: var(--laravel-soft); color: var(--laravel); }
+  .badge.purple { background: var(--purple-soft); color: var(--purple); }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">FIG. 7.1</span>
+        <span class="fig-title">Ciclo de vida HTTP en Laravel 13 · Alta de Inmueble</span>
+      </div>
+      <div class="controls" role="group" aria-label="Pasos del ciclo de petición en Laravel 13">
+        <button class="btn play" id="playBtn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. index.php</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Middleware</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. Router</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Eloquent</button>
+        <button class="btn step-btn" data-step="4" type="button" aria-pressed="false">5. Respuesta</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="pipeline-card">
+        <svg class="pipeline" viewBox="0 0 920 156" role="img" aria-label="Flujo de cinco etapas desde public/index.php hasta la respuesta HTTP en Laravel 13">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+
+          <!-- Request header ribbon -->
+          <rect x="14" y="6" width="892" height="24" rx="6" fill="var(--pill-bg)" stroke="var(--border)" stroke-width="1"></rect>
+          <text x="26" y="22" class="node-sub" style="font-weight:700;fill:var(--fg);">POST /inmueble</text>
+          <text x="145" y="22" class="node-sub">Host: dawmobiliaria.test · X-CSRF-TOKEN válido · Sesión autenticada (Fortify)</text>
+          <text x="894" y="22" text-anchor="end" class="node-sub" style="fill:var(--laravel);font-weight:700;">Laravel 13 · PHP 8.6</text>
+
+          <!-- Connectors between 5 boxes -->
+          <line id="c0" class="conn" x1="176" y1="90" x2="202" y2="90"></line>
+          <line id="c1" class="conn" x1="354" y1="90" x2="380" y2="90"></line>
+          <line id="c2" class="conn" x1="532" y1="90" x2="558" y2="90"></line>
+          <line id="c3" class="conn" x1="710" y1="90" x2="736" y2="90"></line>
+
+          <!-- Arrowheads -->
+          <polygon id="a0" points="202,90 194,85 194,95" fill="var(--border)"></polygon>
+          <polygon id="a1" points="380,90 372,85 372,95" fill="var(--border)"></polygon>
+          <polygon id="a2" points="558,90 550,85 550,95" fill="var(--border)"></polygon>
+          <polygon id="a3" points="736,90 728,85 728,95" fill="var(--border)"></polygon>
+
+          <!-- Node 0 -->
+          <g class="node-group active" data-step="0" data-tone="laravel">
+            <rect class="node-box" x="14" y="48" width="162" height="84" rx="10"></rect>
+            <text class="node-num" x="26" y="67">PASO 1 · ENTRADA</text>
+            <text class="node-title" x="26" y="88">Front Controller</text>
+            <text class="node-sub" x="26" y="106">public/index.php</text>
+            <text class="node-sub" x="26" y="120">bootstrap/app.php</text>
+          </g>
+
+          <!-- Node 1 -->
+          <g class="node-group" data-step="1" data-tone="warn">
+            <rect class="node-box" x="204" y="48" width="150" height="84" rx="10"></rect>
+            <text class="node-num" x="216" y="67">PASO 2 · FILTROS</text>
+            <text class="node-title" x="216" y="88">Middleware</text>
+            <text class="node-sub" x="216" y="106">auth · csrf</text>
+            <text class="node-sub" x="216" y="120">coordenadas (Catastro)</text>
+          </g>
+
+          <!-- Node 2 -->
+          <g class="node-group" data-step="2" data-tone="accent">
+            <rect class="node-box" x="382" y="48" width="150" height="84" rx="10"></rect>
+            <text class="node-num" x="394" y="67">PASO 3 · DESPACHO</text>
+            <text class="node-title" x="394" y="88">Router + Request</text>
+            <text class="node-sub" x="394" y="106">routes/web.php</text>
+            <text class="node-sub" x="394" y="120">StoreInmuebleRequest</text>
+          </g>
+
+          <!-- Node 3 -->
+          <g class="node-group" data-step="3" data-tone="purple">
+            <rect class="node-box" x="560" y="48" width="150" height="84" rx="10"></rect>
+            <text class="node-num" x="572" y="67">PASO 4 · LÓGICA</text>
+            <text class="node-title" x="572" y="88">Controller + ORM</text>
+            <text class="node-sub" x="572" y="106">InmuebleController</text>
+            <text class="node-sub" x="572" y="120">Eloquent → PostgreSQL</text>
+          </g>
+
+          <!-- Node 4 -->
+          <g class="node-group" data-step="4" data-tone="ok">
+            <rect class="node-box" x="738" y="48" width="168" height="84" rx="10"></rect>
+            <text class="node-num" x="750" y="67">PASO 5 · SALIDA</text>
+            <text class="node-title" x="750" y="88">Respuesta HTTP</text>
+            <text class="node-sub" x="750" y="106">302 → /inmueble</text>
+            <text class="node-sub" x="750" y="120">Blade / Inertia + Flash</text>
+          </g>
+
+          <!-- Active indicator dot -->
+          <circle id="pulseDot" class="pulse-dot" cx="95" cy="144" r="5"></circle>
+        </svg>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Código ejecutado en Laravel 13</span>
+            <span class="file-pill" id="filePill">bootstrap/app.php</span>
+          </div>
+          <pre class="code" id="codeBox"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Estado interno de la petición</span>
+            <span class="badge laravel" id="stageBadge">ENTRADA</span>
+          </div>
+          <div class="state-body" id="stateBox"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="caption"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STEPS = [
+    {
+      file: 'bootstrap/app.php',
+      badge: '1 · BOOTSTRAP',
+      badgeClass: 'laravel',
+      dotX: 95,
+      dotColor: 'var(--laravel)',
+      code: `<span class="cm">// public/index.php delega en bootstrap/app.php</span>
+<span class="kw">return</span> <span class="cls">Application</span>::<span class="fn">configure</span>(basePath: <span class="fn">dirname</span>(__DIR__))
+    -><span class="fn">withRouting</span>(
+        web: __DIR__.<span class="str">'/../routes/web.php'</span>,
+        api: __DIR__.<span class="str">'/../routes/api.php'</span>,
+        commands: __DIR__.<span class="str">'/../routes/console.php'</span>,
+    )
+    -><span class="fn">withMiddleware</span>(<span class="kw">function</span> (<span class="cls">Middleware</span> $middleware) {
+        $middleware-><span class="fn">alias</span>([
+            <span class="str">'coordenadas'</span> => <span class="cls">AddCoordenadasInmueble</span>::<span class="kw">class</span>,
+        ]);
+    })
+    -><span class="fn">create</span>();`,
+      state: [
+        ['Punto de entrada', 'public/index.php (único script público)'],
+        ['Contenedor IoC', 'Service Providers cargados (bootstrap/providers.php)'],
+        ['Objeto Request', 'Illuminate\\Http\\Request::capture()'],
+        ['Arquitectura 13', 'Sin app/Http/Kernel.php ni app/Console/Kernel.php']
+      ],
+      caption: '<strong>Paso 1 · Front Controller y arranque:</strong> todas las peticiones llegan a <code>public/index.php</code>, que carga Composer y la configuración centralizada de <code>bootstrap/app.php</code> antes de pasar el objeto <code>Request</code> por la tubería de middlewares.'
+    },
+    {
+      file: 'app/Http/Middleware/AddCoordenadasInmueble.php',
+      badge: '2 · MIDDLEWARE',
+      badgeClass: 'warn',
+      dotX: 279,
+      dotColor: 'var(--warn)',
+      code: `<span class="kw">public function</span> <span class="fn">handle</span>(<span class="cls">Request</span> $request, <span class="cls">Closure</span> $next): <span class="cls">Response</span>
+{
+    <span class="cm">// Consulta la sede electrónica del Catastro por num_catastro</span>
+    $res = <span class="cls">Http</span>::<span class="fn">get</span>(<span class="str">'https://ovc.catastro.meh.es/...'</span>, [
+        <span class="str">'RC'</span> => <span class="fn">substr</span>($request->num_catastro, 0, 14),
+    ]);
+
+    <span class="cm">// Enriquece el Request antes de llegar al controlador</span>
+    $request-><span class="fn">merge</span>([
+        <span class="str">'longitud'</span> => $coords[<span class="str">'xcen'</span>] ?? 0.0,
+        <span class="str">'latitud'</span>  => $coords[<span class="str">'ycen'</span>] ?? 0.0,
+    ]);
+
+    <span class="kw">return</span> $next($request);
+}`,
+      state: [
+        ['Seguridad web', 'Sesión activa + VerifyCsrfToken OK'],
+        ['Autenticación', 'middleware(["auth", "verified"]) superado'],
+        ['Middleware propio', 'AddCoordenadasInmueble → Catastro API'],
+        ['Datos inyectados', 'latitud: 38.4812 · longitud: -0.7704']
+      ],
+      caption: '<strong>Paso 2 · Tubería de Middleware:</strong> antes del controlador, Laravel verifica la sesión, el token CSRF y ejecuta el middleware personalizado <code>coordenadas</code> de DAWmobiliaria para geolocalizar automáticamente la referencia catastral.'
+    },
+    {
+      file: 'app/Http/Requests/StoreInmuebleRequest.php',
+      badge: '3 · ROUTER',
+      badgeClass: 'accent',
+      dotX: 457,
+      dotColor: 'var(--accent)',
+      code: `<span class="cm">// routes/web.php</span>
+<span class="cls">Route</span>::<span class="fn">post</span>(<span class="str">'/inmueble'</span>, [<span class="cls">InmuebleController</span>::<span class="kw">class</span>, <span class="str">'store'</span>])
+    -><span class="fn">middleware</span>([<span class="str">'auth'</span>, <span class="str">'coordenadas'</span>])
+    -><span class="fn">name</span>(<span class="str">'inmueble.store'</span>);
+
+<span class="cm">// app/Http/Requests/StoreInmuebleRequest.php</span>
+<span class="kw">public function</span> <span class="fn">rules</span>(): <span class="kw">array</span>
+{
+    <span class="kw">return</span> [
+        <span class="str">'num_catastro'</span> => [<span class="str">'required'</span>, <span class="str">'size:20'</span>, <span class="str">'unique:inmuebles'</span>],
+        <span class="str">'direccion'</span>    => [<span class="str">'required'</span>, <span class="str">'string'</span>, <span class="str">'max:180'</span>],
+        <span class="str">'ciudad_id'</span>    => [<span class="str">'required'</span>, <span class="str">'exists:ciudades,id'</span>],
+    ];
+}`,
+      state: [
+        ['Ruta emparejada', 'POST /inmueble → inmueble.store'],
+        ['FormRequest', 'StoreInmuebleRequest::authorize() === true'],
+        ['Reglas validadas', 'num_catastro (20 chars), direccion, ciudad_id'],
+        ['Si falla validación', 'Redirige 302 con errores + old() (sin entrar al controlador)']
+      ],
+      caption: '<strong>Paso 3 · Enrutado y validación declarativa:</strong> el router localiza la acción <code>store</code> e inyecta <code>StoreInmuebleRequest</code>. Si falta algún campo o la referencia catastral ya existe, Laravel devuelve el error automáticamente.'
+    },
+    {
+      file: 'app/Http/Controllers/InmuebleController.php',
+      badge: '4 · CONTROLLER + ORM',
+      badgeClass: 'purple',
+      dotX: 635,
+      dotColor: 'var(--purple)',
+      code: `<span class="kw">public function</span> <span class="fn">store</span>(<span class="cls">StoreInmuebleRequest</span> $request): <span class="cls">RedirectResponse</span>
+{
+    $datos = $request-><span class="fn">validated</span>();
+    $datos[<span class="str">'user_id'</span>]  = $request-><span class="fn">user</span>()->id;
+    $datos[<span class="str">'latitud'</span>]  = $request-><span class="fn">float</span>(<span class="str">'latitud'</span>);
+    $datos[<span class="str">'longitud'</span>] = $request-><span class="fn">float</span>(<span class="str">'longitud'</span>);
+
+    <span class="cls">Inmueble</span>::<span class="fn">create</span>($datos);
+
+    <span class="kw">return</span> <span class="fn">to_route</span>(<span class="str">'inmueble.index'</span>)
+        -><span class="fn">with</span>(<span class="str">'status'</span>, <span class="str">'Inmueble publicado correctamente'</span>);
+}`,
+      state: [
+        ['Controlador', 'InmuebleController::store()'],
+        ['Modelo Eloquent', 'App\\Models\\Inmueble (#[Fillable] verificado)'],
+        ['SQL preparado', 'INSERT INTO inmuebles (...) VALUES (?, ?, ...)'],
+        ['Motor BD (Sail)', 'PostgreSQL 18 / MariaDB 11 · id = 42 creado']
+      ],
+      caption: '<strong>Paso 4 · Controlador y Eloquent ORM:</strong> el controlador queda limpio: recibe solo datos validados, asigna el propietario autenticado y persiste el registro mediante una sentencia preparada generada por Eloquent.'
+    },
+    {
+      file: 'resources/views/inmuebles/index.blade.php',
+      badge: '5 · HTTP 302 → 200 OK',
+      badgeClass: 'ok',
+      dotX: 822,
+      dotColor: 'var(--ok)',
+      code: `<span class="cm">{{-- Mensaje flash tras redirección PRG --}}</span>
+@<span class="kw">if</span> (<span class="fn">session</span>(<span class="str">'status'</span>))
+    &lt;<span class="cls">x-alert</span> type=<span class="str">"success"</span>&gt;{{ <span class="fn">session</span>(<span class="str">'status'</span>) }}&lt;/<span class="cls">x-alert</span>&gt;
+@<span class="kw">endif</span>
+
+@<span class="kw">foreach</span> ($inmuebles <span class="kw">as</span> $inmueble)
+    &lt;<span class="cls">article</span>&gt;
+        &lt;h3&gt;{{ $inmueble->direccion }} ({{ $inmueble->ciudad->nombre }})&lt;/h3&gt;
+        &lt;small&gt;Catastro: {{ $inmueble->num_catastro }}&lt;/small&gt;
+    &lt;/<span class="cls">article</span>&gt;
+@<span class="kw">endforeach</span>
+{{ $inmuebles-><span class="fn">links</span>() }}`,
+      state: [
+        ['Patrón PRG', '302 Found → Location: /inmueble (evita reenvío F5)'],
+        ['Sesión Flash', 'status = "Inmueble publicado correctamente" (1 uso)'],
+        ['Vista / UI', 'Blade compilado (o Inertia + React en DAWmobiliaria)'],
+        ['Respuesta final', 'HTTP 200 OK · HTML escapado frente a XSS ({{ }})']
+      ],
+      caption: '<strong>Paso 5 · Respuesta HTTP y vista:</strong> el servidor responde con una redirección <code>302</code> más mensaje <em>flash</em> y la siguiente petición <code>GET /inmueble</code> renderiza la plantilla Blade (o componente Inertia/React) con paginación y escape automático XSS.'
+    }
+  ];
+
+  let idx = 0;
+  let timer = null;
+
+  const nodes = Array.from(document.querySelectorAll('.node-group'));
+  const stepBtns = Array.from(document.querySelectorAll('.step-btn'));
+  const playBtn = document.getElementById('playBtn');
+  const filePill = document.getElementById('filePill');
+  const codeBox = document.getElementById('codeBox');
+  const stateBox = document.getElementById('stateBox');
+  const stageBadge = document.getElementById('stageBadge');
+  const caption = document.getElementById('caption');
+  const pulseDot = document.getElementById('pulseDot');
+  const conns = [0,1,2,3].map(i => document.getElementById('c' + i));
+  const arrs = [0,1,2,3].map(i => document.getElementById('a' + i));
+
+  function render(i) {
+    idx = i;
+    const s = STEPS[i];
+    nodes.forEach((n, k) => {
+      n.classList.toggle('active', k === i);
+      n.classList.toggle('done', k < i);
+    });
+    stepBtns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    conns.forEach((c, k) => {
+      c.classList.toggle('done', k < i);
+      c.classList.toggle('lit', k === i - 1);
+      arrs[k].setAttribute('fill', k < i ? 'var(--ok)' : 'var(--border)');
+    });
+    pulseDot.setAttribute('cx', s.dotX);
+    pulseDot.style.fill = s.dotColor;
+
+    filePill.textContent = s.file;
+    stageBadge.textContent = s.badge;
+    stageBadge.className = 'badge ' + s.badgeClass;
+    codeBox.innerHTML = s.code;
+    stateBox.innerHTML = s.state.map(([k, v]) =>
+      `<div class="kv-row"><span class="kv-k">${k}</span><span class="kv-v">${v}</span></div>`
+    ).join('');
+    caption.innerHTML = s.caption;
+    notifyHeight();
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = '▶ Play';
+  }
+
+  function startPlay() {
+    if (timer) { stopPlay(); return; }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { render((idx + 1) % STEPS.length); return; }
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = '⏸ Pausa';
+    render(0);
+    timer = setInterval(() => {
+      if (idx >= STEPS.length - 1) { stopPlay(); return; }
+      render(idx + 1);
+    }, 2000);
+  }
+
+  stepBtns.forEach(b => b.addEventListener('click', () => { stopPlay(); render(Number(b.dataset.step)); }));
+  nodes.forEach(n => n.addEventListener('click', () => { stopPlay(); render(Number(n.dataset.step)); }));
+  playBtn.addEventListener('click', startPlay);
+
+  function notifyHeight() {
+    const h = Math.ceil(document.documentElement.scrollHeight);
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud07-ciclo-laravel', height: h }, '*');
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'anatomy-theme') {
+      document.body.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      notifyHeight();
+    }
+  });
+  new ResizeObserver(notifyHeight).observe(document.body);
+  render(0);
+})();
+</script>
+</body>
+</html>

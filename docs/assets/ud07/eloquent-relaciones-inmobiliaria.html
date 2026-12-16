@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Relaciones Eloquent ORM en DAWmobiliaria</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.12);
+    --rose: #e11d48;
+    --rose-soft: rgba(225, 29, 72, 0.12);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+    --rose: #fb7185;
+    --rose-soft: rgba(251, 113, 133, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .er-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  svg.er {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .tbl { transition: opacity 260ms var(--ease); }
+  .tbl.dim { opacity: 0.34; }
+  .tbl-rect {
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1.5;
+    transition: stroke 260ms var(--ease), fill 260ms var(--ease), stroke-width 260ms var(--ease);
+  }
+  .tbl.hi .tbl-rect { stroke: var(--accent); stroke-width: 2.3; }
+  .tbl.hi-purple .tbl-rect { stroke: var(--purple); stroke-width: 2.3; }
+  .tbl.hi-warn .tbl-rect { stroke: var(--warn); stroke-width: 2.3; }
+  .tbl.hi-ok .tbl-rect { stroke: var(--ok); stroke-width: 2.3; }
+
+  .tbl-hdr { fill: var(--pill-bg); transition: fill 260ms var(--ease); }
+  .tbl.hi .tbl-hdr { fill: var(--accent-soft); }
+  .tbl.hi-purple .tbl-hdr { fill: var(--purple-soft); }
+  .tbl.hi-warn .tbl-hdr { fill: var(--warn-soft); }
+  .tbl.hi-ok .tbl-hdr { fill: var(--ok-soft); }
+
+  .tbl-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    fill: var(--fg);
+  }
+  .tbl-col {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    fill: var(--muted);
+  }
+  .tbl-col.pk { fill: var(--warn); font-weight: 700; }
+  .tbl-col.fk { fill: var(--accent); font-weight: 600; }
+
+  .edge {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 1.8;
+    transition: stroke 260ms var(--ease), stroke-width 260ms var(--ease), opacity 260ms var(--ease);
+  }
+  .edge.dim { opacity: 0.22; }
+  .edge.lit-accent { stroke: var(--accent); stroke-width: 2.6; }
+  .edge.lit-ok { stroke: var(--ok); stroke-width: 2.6; }
+  .edge.lit-warn { stroke: var(--warn); stroke-width: 2.6; }
+  .edge.lit-purple { stroke: var(--purple); stroke-width: 2.6; }
+
+  .card-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    fill: var(--muted);
+    transition: fill 260ms var(--ease), opacity 260ms var(--ease);
+  }
+  .card-tag.dim { opacity: 0.25; }
+  .card-tag.lit { fill: var(--fg); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--pill-bg);
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.purple { background: var(--purple-soft); color: var(--purple); }
+
+  pre.code {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.52;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cls { color: #fbbf24; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">FIG. 7.2</span>
+        <span class="fig-title">Modelo Eloquent ORM de DAWmobiliaria (1:1, 1:N y N:M)</span>
+      </div>
+      <div class="controls" role="group" aria-label="Relaciones Eloquent de la Inmobiliaria">
+        <button class="btn play" id="playBtn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn mode-btn" data-mode="0" type="button" aria-pressed="true">1:N Geografía</button>
+        <button class="btn mode-btn" data-mode="1" type="button" aria-pressed="false">1:1 Perfil</button>
+        <button class="btn mode-btn" data-mode="2" type="button" aria-pressed="false">1:N Propietario</button>
+        <button class="btn mode-btn" data-mode="3" type="button" aria-pressed="false">N:M Ofertas</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="er-card">
+        <svg class="er" viewBox="0 0 920 278" role="img" aria-label="Esquema relacional Eloquent de provincias, ciudades, inmuebles, perfiles, usuarios y tabla pivote inmueble_user">
+          <!-- EDGES -->
+          <!-- provincias -> ciudades (1:N) -->
+          <path id="e-prov-ciu" class="edge" d="M 164 62 L 210 62"></path>
+          <text id="t-prov-ciu" class="card-tag" x="187" y="54" text-anchor="middle">1 : N</text>
+
+          <!-- ciudades -> inmuebles (1:N) -->
+          <path id="e-ciu-inm" class="edge" d="M 366 62 L 412 62"></path>
+          <text id="t-ciu-inm" class="card-tag" x="389" y="54" text-anchor="middle">1 : N</text>
+
+          <!-- inmuebles -> perfiles (1:1) -->
+          <path id="e-inm-per" class="edge" d="M 596 58 L 690 58"></path>
+          <text id="t-inm-per" class="card-tag" x="643" y="50" text-anchor="middle">1 : 1</text>
+
+          <!-- users -> inmuebles (1:N propietario) -->
+          <path id="e-usr-inm" class="edge" d="M 596 122 L 796 122 L 796 168"></path>
+          <text id="t-usr-inm" class="card-tag" x="696" y="138" text-anchor="middle">1 : N (user_id propietario)</text>
+
+          <!-- inmuebles <-> inmueble_user <-> users (N:M ofertas) -->
+          <path id="e-inm-piv" class="edge" d="M 448 136 L 448 216 L 478 216"></path>
+          <path id="e-piv-usr" class="edge" d="M 656 216 L 690 216"></path>
+          <text id="t-nm" class="card-tag" x="567" y="162" text-anchor="middle">N : M (ofertas)</text>
+
+          <!-- TABLE: provincias -->
+          <g id="tbl-prov" class="tbl" transform="translate(14, 16)">
+            <rect class="tbl-rect" width="150" height="92" rx="8"></rect>
+            <path class="tbl-hdr" d="M 1 8 Q 1 1 8 1 L 142 1 Q 149 1 149 8 L 149 26 L 1 26 Z"></path>
+            <text class="tbl-name" x="10" y="18">provincias</text>
+            <text class="tbl-col pk" x="10" y="44">PK id</text>
+            <text class="tbl-col" x="10" y="60">nombre : string</text>
+            <text class="tbl-col" x="10" y="76">codigo : string</text>
+          </g>
+
+          <!-- TABLE: ciudades -->
+          <g id="tbl-ciu" class="tbl" transform="translate(210, 16)">
+            <rect class="tbl-rect" width="156" height="104" rx="8"></rect>
+            <path class="tbl-hdr" d="M 1 8 Q 1 1 8 1 L 148 1 Q 155 1 155 8 L 155 26 L 1 26 Z"></path>
+            <text class="tbl-name" x="10" y="18">ciudades</text>
+            <text class="tbl-col pk" x="10" y="44">PK id</text>
+            <text class="tbl-col" x="10" y="60">nombre : string</text>
+            <text class="tbl-col" x="10" y="76">cod_postal : string</text>
+            <text class="tbl-col fk" x="10" y="92">FK provincia_id</text>
+          </g>
+
+          <!-- TABLE: inmuebles (centro) -->
+          <g id="tbl-inm" class="tbl" transform="translate(412, 16)">
+            <rect class="tbl-rect" width="184" height="120" rx="8"></rect>
+            <path class="tbl-hdr" d="M 1 8 Q 1 1 8 1 L 176 1 Q 183 1 183 8 L 183 26 L 1 26 Z"></path>
+            <text class="tbl-name" x="10" y="18">inmuebles</text>
+            <text class="tbl-col pk" x="10" y="42">PK id</text>
+            <text class="tbl-col" x="10" y="58">num_catastro (unique)</text>
+            <text class="tbl-col" x="10" y="74">direccion, lat, lng</text>
+            <text class="tbl-col fk" x="10" y="91">FK ciudad_id → ciudades</text>
+            <text class="tbl-col fk" x="10" y="107">FK user_id → users</text>
+          </g>
+
+          <!-- TABLE: perfiles -->
+          <g id="tbl-per" class="tbl" transform="translate(690, 16)">
+            <rect class="tbl-rect" width="214" height="90" rx="8"></rect>
+            <path class="tbl-hdr" d="M 1 8 Q 1 1 8 1 L 206 1 Q 213 1 213 8 L 213 26 L 1 26 Z"></path>
+            <text class="tbl-name" x="10" y="18">perfiles</text>
+            <text class="tbl-col pk" x="10" y="42">PK id</text>
+            <text class="tbl-col" x="10" y="58">descripcion, metros, precio</text>
+            <text class="tbl-col fk" x="10" y="75">FK inmueble_id (unique)</text>
+          </g>
+
+          <!-- TABLE: inmueble_user (pivote N:M) -->
+          <g id="tbl-piv" class="tbl" transform="translate(478, 172)">
+            <rect class="tbl-rect" width="178" height="92" rx="8"></rect>
+            <path class="tbl-hdr" d="M 1 8 Q 1 1 8 1 L 170 1 Q 177 1 177 8 L 177 26 L 1 26 Z"></path>
+            <text class="tbl-name" x="10" y="18">inmueble_user (pivote)</text>
+            <text class="tbl-col fk" x="10" y="44">PK/FK inmueble_id</text>
+            <text class="tbl-col fk" x="10" y="60">PK/FK user_id</text>
+            <text class="tbl-col" x="10" y="78">cantidad · fecha_caducidad</text>
+          </g>
+
+          <!-- TABLE: users -->
+          <g id="tbl-usr" class="tbl" transform="translate(690, 168)">
+            <rect class="tbl-rect" width="214" height="96" rx="8"></rect>
+            <path class="tbl-hdr" d="M 1 8 Q 1 1 8 1 L 206 1 Q 213 1 213 8 L 213 26 L 1 26 Z"></path>
+            <text class="tbl-name" x="10" y="18">users</text>
+            <text class="tbl-col pk" x="10" y="44">PK id</text>
+            <text class="tbl-col" x="10" y="60">name · email · password</text>
+            <text class="tbl-col" x="10" y="78">HasRoles (Spatie) · 2FA</text>
+          </g>
+
+          <!-- Legend note bottom-left -->
+          <rect x="14" y="172" width="352" height="84" rx="8" fill="var(--pill-bg)" stroke="var(--border)" stroke-width="1"></rect>
+          <text x="26" y="193" class="tbl-name" style="font-size:11px;">Convención Eloquent en Laravel 13</text>
+          <text x="26" y="211" class="tbl-col">• Modelo singular (Inmueble) → tabla plural (inmuebles)</text>
+          <text x="26" y="227" class="tbl-col">• Atributos PHP 8: #[Table('ciudades')], #[Fillable([...])]</text>
+          <text x="26" y="243" class="tbl-col">• Carga ansiosa with('ciudad.provincia') evita N+1</text>
+        </svg>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Definición en el Modelo (Laravel 13)</span>
+            <span class="pill" id="modelPill">app/Models/Inmueble.php</span>
+          </div>
+          <pre class="code" id="modelCode"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Uso en Controlador y SQL generado</span>
+            <span class="pill ok" id="sqlPill">Eager Loading</span>
+          </div>
+          <pre class="code" id="sqlCode"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="caption"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MODES = [
+    {
+      tables: { prov: 'hi', ciu: 'hi', inm: 'hi' },
+      edges: { 'prov-ciu': 'lit-accent', 'ciu-inm': 'lit-accent' },
+      tags: ['t-prov-ciu', 't-ciu-inm'],
+      modelPill: 'Ciudad.php & Inmueble.php',
+      sqlPill: '1:N + with() sin N+1',
+      sqlPillClass: 'pill',
+      modelCode: `<span class="cm">// app/Models/Inmueble.php (Atributos Laravel 13)</span>
+#[<span class="cls">Fillable</span>([<span class="str">'num_catastro'</span>, <span class="str">'direccion'</span>, <span class="str">'ciudad_id'</span>, <span class="str">'user_id'</span>])]
+<span class="kw">class</span> <span class="cls">Inmueble</span> <span class="kw">extends</span> <span class="cls">Model</span>
+{
+    <span class="kw">public function</span> <span class="fn">ciudad</span>(): <span class="cls">BelongsTo</span>
+    {
+        <span class="kw">return</span> $this-><span class="fn">belongsTo</span>(<span class="cls">Ciudad</span>::<span class="kw">class</span>);
+    }
+}
+
+<span class="cm">// app/Models/Ciudad.php</span>
+<span class="kw">public function</span> <span class="fn">inmuebles</span>(): <span class="cls">HasMany</span>
+{
+    <span class="kw">return</span> $this-><span class="fn">hasMany</span>(<span class="cls">Inmueble</span>::<span class="kw">class</span>);
+}`,
+      sqlCode: `<span class="cm">// Carga ansiosa (solo 3 consultas en vez de 1 + 2N)</span>
+$lista = <span class="cls">Inmueble</span>::<span class="fn">with</span>(<span class="str">'ciudad.provincia'</span>)-><span class="fn">paginate</span>(12);
+
+<span class="cm">-- SQL generado por Eloquent:</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> inmuebles <span class="kw">LIMIT</span> 12 <span class="kw">OFFSET</span> 0;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ciudades <span class="kw">WHERE</span> id <span class="kw">IN</span> (3, 14, 27);
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> provincias <span class="kw">WHERE</span> id <span class="kw">IN</span> (3, 46);`,
+      caption: '<strong>Relación 1:N encadenada (Provincia → Ciudad → Inmueble):</strong> cada <code>Provincia</code> agrupa muchas <code>Ciudades</code> y cada <code>Ciudad</code> muchos <code>Inmuebles</code>. Usar <code>with("ciudad.provincia")</code> evita el clásico problema de consultas <em>N+1</em>.'
+    },
+    {
+      tables: { inm: 'hi-ok', per: 'hi-ok' },
+      edges: { 'inm-per': 'lit-ok' },
+      tags: ['t-inm-per'],
+      modelPill: 'Inmueble.php ↔ Perfil.php',
+      sqlPill: 'Relación 1:1 (HasOne)',
+      sqlPillClass: 'pill ok',
+      modelCode: `<span class="cm">// app/Models/Inmueble.php</span>
+<span class="kw">public function</span> <span class="fn">perfil</span>(): <span class="cls">HasOne</span>
+{
+    <span class="kw">return</span> $this-><span class="fn">hasOne</span>(<span class="cls">Perfil</span>::<span class="kw">class</span>);
+}
+
+<span class="cm">// app/Models/Perfil.php</span>
+<span class="kw">public function</span> <span class="fn">inmueble</span>(): <span class="cls">BelongsTo</span>
+{
+    <span class="kw">return</span> $this-><span class="fn">belongsTo</span>(<span class="cls">Inmueble</span>::<span class="kw">class</span>);
+}`,
+      sqlCode: `<span class="cm">// Acceso transparente como propiedad del modelo</span>
+$inmueble = <span class="cls">Inmueble</span>::<span class="fn">with</span>(<span class="str">'perfil'</span>)-><span class="fn">findOrFail</span>($id);
+$precio   = $inmueble->perfil?->precio;
+
+<span class="cm">-- SQL generado por Eloquent:</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> inmuebles <span class="kw">WHERE</span> id = ? <span class="kw">LIMIT</span> 1;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> perfiles
+ <span class="kw">WHERE</span> inmueble_id <span class="kw">IN</span> (42);`,
+      caption: '<strong>Relación 1:1 (Inmueble ↔ Perfil):</strong> la ficha extendida (descripción comercial, metros cuadrados, precio) se separa en <code>perfiles</code> con clave foránea única <code>inmueble_id</code>. El operador <code>?-></code> evita errores si un inmueble aún no tiene perfil.'
+    },
+    {
+      tables: { usr: 'hi-warn', inm: 'hi-warn' },
+      edges: { 'usr-inm': 'lit-warn' },
+      tags: ['t-usr-inm'],
+      modelPill: 'Inmueble.php → propietario()',
+      sqlPill: 'FK explícita user_id',
+      sqlPillClass: 'pill warn',
+      modelCode: `<span class="cm">// app/Models/Inmueble.php</span>
+<span class="cm">// Como el método se llama propietario() y no user(),</span>
+<span class="cm">// indicamos explícitamente la columna FK 'user_id'</span>
+<span class="kw">public function</span> <span class="fn">propietario</span>(): <span class="cls">BelongsTo</span>
+{
+    <span class="kw">return</span> $this-><span class="fn">belongsTo</span>(<span class="cls">User</span>::<span class="kw">class</span>, <span class="str">'user_id'</span>);
+}
+
+<span class="cm">// app/Models/User.php</span>
+<span class="kw">public function</span> <span class="fn">inmuebles</span>(): <span class="cls">HasMany</span>
+{
+    <span class="kw">return</span> $this-><span class="fn">hasMany</span>(<span class="cls">Inmueble</span>::<span class="kw">class</span>);
+}`,
+      sqlCode: `<span class="cm">// Listar las viviendas de un propietario concreto</span>
+$misPisos = <span class="fn">auth</span>()-><span class="fn">user</span>()
+    -><span class="fn">inmuebles</span>()
+    -><span class="fn">latest</span>()
+    -><span class="fn">get</span>();
+
+<span class="cm">-- SQL generado por Eloquent:</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> inmuebles
+ <span class="kw">WHERE</span> user_id = 7
+ <span class="kw">ORDER BY</span> created_at <span class="kw">DESC</span>;`,
+      caption: '<strong>Relación 1:N con nombre semántico (Propietario → Inmuebles):</strong> cuando el nombre del método (<code>propietario()</code>) no coincide con el nombre de la columna (<code>user_id</code>), se pasa la clave foránea como segundo argumento en <code>belongsTo()</code>.'
+    },
+    {
+      tables: { inm: 'hi-purple', piv: 'hi-purple', usr: 'hi-purple' },
+      edges: { 'inm-piv': 'lit-purple', 'piv-usr': 'lit-purple' },
+      tags: ['t-nm'],
+      modelPill: 'BelongsToMany + withPivot()',
+      sqlPill: 'Tabla pivote inmueble_user',
+      sqlPillClass: 'pill purple',
+      modelCode: `<span class="cm">// app/Models/Inmueble.php</span>
+<span class="kw">public function</span> <span class="fn">ofertas</span>(): <span class="cls">BelongsToMany</span>
+{
+    <span class="kw">return</span> $this-><span class="fn">belongsToMany</span>(<span class="cls">User</span>::<span class="kw">class</span>)
+        -><span class="fn">withPivot</span>(<span class="str">'cantidad'</span>, <span class="str">'fecha_caducidad'</span>)
+        -><span class="fn">withTimestamps</span>();
+}
+
+<span class="cm">// Registrar una oferta de 185.000 € de un usuario</span>
+$inmueble-><span class="fn">ofertas</span>()-><span class="fn">attach</span>($user->id, [
+    <span class="str">'cantidad'</span>        => 185000,
+    <span class="str">'fecha_caducidad'</span> => <span class="fn">now</span>()-><span class="fn">addMonths</span>(3),
+]);`,
+      sqlCode: `<span class="cm">// Leer el importe desde $oferta->pivot</span>
+<span class="kw">foreach</span> ($inmueble->ofertas <span class="kw">as</span> $user) {
+    <span class="kw">echo</span> $user->name . <span class="str">': '</span> . $user->pivot->cantidad;
+}
+
+<span class="cm">-- SQL generado por Eloquent:</span>
+<span class="kw">SELECT</span> users.*, iu.cantidad, iu.fecha_caducidad
+  <span class="kw">FROM</span> users
+ <span class="kw">INNER JOIN</span> inmueble_user iu
+    <span class="kw">ON</span> users.id = iu.user_id
+ <span class="kw">WHERE</span> iu.inmueble_id = 42;`,
+      caption: '<strong>Relación N:M con atributos en pivote (Ofertas):</strong> muchos usuarios pueden ofertar por muchos inmuebles. La tabla intermedia <code>inmueble_user</code> (clave primaria compuesta) guarda <code>cantidad</code> y <code>fecha_caducidad</code>, accesibles vía <code>$comprador->pivot</code>.'
+    }
+  ];
+
+  let idx = 0;
+  let timer = null;
+  const tblEls = {
+    prov: document.getElementById('tbl-prov'),
+    ciu: document.getElementById('tbl-ciu'),
+    inm: document.getElementById('tbl-inm'),
+    per: document.getElementById('tbl-per'),
+    piv: document.getElementById('tbl-piv'),
+    usr: document.getElementById('tbl-usr')
+  };
+  const edgeEls = {
+    'prov-ciu': document.getElementById('e-prov-ciu'),
+    'ciu-inm': document.getElementById('e-ciu-inm'),
+    'inm-per': document.getElementById('e-inm-per'),
+    'usr-inm': document.getElementById('e-usr-inm'),
+    'inm-piv': document.getElementById('e-inm-piv'),
+    'piv-usr': document.getElementById('e-piv-usr')
+  };
+  const tagIds = ['t-prov-ciu', 't-ciu-inm', 't-inm-per', 't-usr-inm', 't-nm'];
+  const btns = Array.from(document.querySelectorAll('.mode-btn'));
+  const playBtn = document.getElementById('playBtn');
+  const modelPill = document.getElementById('modelPill');
+  const sqlPill = document.getElementById('sqlPill');
+  const modelCode = document.getElementById('modelCode');
+  const sqlCode = document.getElementById('sqlCode');
+  const caption = document.getElementById('caption');
+
+  function render(i) {
+    idx = i;
+    const m = MODES[i];
+    btns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    Object.entries(tblEls).forEach(([k, el]) => {
+      el.classList.remove('dim', 'hi', 'hi-ok', 'hi-warn', 'hi-purple');
+      if (m.tables[k]) el.classList.add(m.tables[k]);
+      else el.classList.add('dim');
+    });
+    Object.entries(edgeEls).forEach(([k, el]) => {
+      el.classList.remove('dim', 'lit-accent', 'lit-ok', 'lit-warn', 'lit-purple');
+      if (m.edges[k]) el.classList.add(m.edges[k]);
+      else el.classList.add('dim');
+    });
+    tagIds.forEach(id => {
+      const el = document.getElementById(id);
+      const active = m.tags.includes(id);
+      el.classList.toggle('lit', active);
+      el.classList.toggle('dim', !active);
+    });
+    modelPill.textContent = m.modelPill;
+    sqlPill.textContent = m.sqlPill;
+    sqlPill.className = m.sqlPillClass;
+    modelCode.innerHTML = m.modelCode;
+    sqlCode.innerHTML = m.sqlCode;
+    caption.innerHTML = m.caption;
+    notifyHeight();
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = '▶ Play';
+  }
+  function startPlay() {
+    if (timer) { stopPlay(); return; }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { render((idx + 1) % MODES.length); return; }
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = '⏸ Pausa';
+    render(0);
+    timer = setInterval(() => {
+      if (idx >= MODES.length - 1) { stopPlay(); return; }
+      render(idx + 1);
+    }, 2000);
+  }
+
+  btns.forEach(b => b.addEventListener('click', () => { stopPlay(); render(Number(b.dataset.mode)); }));
+  playBtn.addEventListener('click', startPlay);
+
+  function notifyHeight() {
+    const h = Math.ceil(document.documentElement.scrollHeight);
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud07-eloquent-relaciones', height: h }, '*');
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'anatomy-theme') {
+      document.body.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      notifyHeight();
+    }
+  });
+  new ResizeObserver(notifyHeight).observe(document.body);
+  render(0);
+})();
+</script>
+</body>
+</html>

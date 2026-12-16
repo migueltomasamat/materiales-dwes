@@ -9,12 +9,14 @@ Este documento recopila todos los elementos del repositorio que **cambian de un 
 | Variable | Valor actual | Dónde aparece / qué revisar al cambiar de curso |
 | :--- | :--- | :--- |
 | **Curso escolar** | `2026-2027` (`26-27`) | `docs/index.md`, `docs/guia/index.md`, enlaces al proyecto de clase |
-| **Versión de PHP** | **`8.6`** (`php:8.6-apache`, `php:8.6-fpm`) | `docs/temario/ud01/index.md`..`ud06/index.md`, `docs/ejercicios/ud03.md`..`ud06.md`, `docs/assets/ud01/Dockerfile.txt`, `docs/assets/ud01/proyecto.zip`, `docs/assets/ud01/php-ecosistema.html`, `docs/assets/ud02/include-plantillas.html`, `docs/assets/ud03..ud06/*.html`, y futuras UDs |
+| **Versión de PHP** | **`8.6`** (`php:8.6-apache`, `php:8.6-fpm`) | `docs/temario/ud01/index.md`..`ud07/index.md`, `docs/ejercicios/ud03.md`..`ud07.md`, `docs/assets/ud01/Dockerfile.txt`, `docs/assets/ud01/proyecto.zip`, `docs/assets/ud01/php-ecosistema.html`, `docs/assets/ud02/include-plantillas.html`, `docs/assets/ud03..ud07/*.html`, y futuras UDs |
+| **Versión de Laravel** | **`13.x`** (PHP 8.3–8.6 · Sail + PostgreSQL 18 + Mailpit) | `docs/temario/ud07/index.md`..`ud09/index.md`, `docs/ejercicios/ud07.md`..`ud09.md`, `docs/assets/ud07..ud09/*.html` |
 | **Composer** | `composer:2` | `Dockerfile` en `ud01/index.md`, `Dockerfile.txt`, `proyecto.zip` |
 | **Extensiones PHP en Docker** | `mlocati/php-extension-installer` (`install-php-extensions`) | En PHP 8.5+ `opcache` está integrado en el núcleo y en PHP 8.6 se retiró `pecl`. Comprobar en futuras versiones si conviene migrar a `pie` (`ghcr.io/php/pie:bin`). |
 | **MariaDB / MongoDB** | `mariadb:11` · `mongo:7` | `docker-compose.yml` en `ud01/index.md` y dentro de `docs/assets/ud01/proyecto.zip` |
 | **Paquetes Composer de ejemplo** | `monolog/monolog: ^3.0`, `phpunit/phpunit` | `docs/temario/ud01/index.md` y futuras UDs |
-| **Proyecto de clase (GitHub)** | `https://github.com/migueltomasamat/ProyectoNetflix26-27/tree/mejoras` | `docs/temario/ud02/index.md`..`ud06/index.md`, `docs/ejercicios/ud02.md`..`ud06.md` (y futuras UDs) |
+| **Proyecto de clase UD2–UD6 (PHP)** | `https://github.com/migueltomasamat/ProyectoNetflix26-27/tree/mejoras` | `docs/temario/ud02/index.md`..`ud06/index.md`, `docs/ejercicios/ud02.md`..`ud06.md` |
+| **Proyecto de clase UD7–UD9 (Laravel)** | `https://github.com/migueltomasamat/inmobiliariaDWES25-26` | `docs/temario/ud07/index.md`..`ud09/index.md`, `docs/ejercicios/ud07.md`..`ud09.md`, `docs/assets/ud07..ud09/*.html` |
 | **IDE principal** | **PhpStorm** (alternativa: **VS Code**) | `docs/temario/ud01/index.md` (comparativa PhpStorm vs. VS Code) |
 | **Versión de Zensical** | `uvx zensical` (workflow `.github/workflows/docs.yml`) | `.github/workflows/docs.yml` y `zensical.toml` |
 
@@ -28,11 +30,11 @@ Cuando comience un nuevo curso escolar (p. ej. `2027-2028`), un agente de IA pue
 Ejecutar en la raíz del repositorio:
 
 ```bash
-# 1. Localizar todas las menciones a la versión de PHP e imágenes Docker
-grep -rnE "php:8\.|PHP 8\.|mariadb:|mongo:|composer:|monolog/" docs/
+# 1. Localizar todas las menciones a la versión de PHP, Laravel e imágenes Docker
+grep -rnE "php:8\.|PHP 8\.|Laravel 1|mariadb:|postgres:|mongo:|composer:|monolog/" docs/
 
-# 2. Localizar enlaces al repositorio del proyecto del curso anterior
-grep -rn "ProyectoNetflix" docs/
+# 2. Localizar enlaces a los repositorios de proyectos de cursos anteriores
+grep -rnE "ProyectoNetflix|inmobiliariaDWES" docs/
 
 # 3. Comprobar que no se haya colado ninguna imagen externa antigua
 grep -rn "aitor-medrano.github.io/dwes2122/imagenes" docs/
