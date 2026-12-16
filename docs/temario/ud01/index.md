@@ -9,6 +9,9 @@ hide:
 - **Temas clave:** `arquitecturas` · `mvc` · `docker` · `php` · `xdebug` · `composer`
 - **Práctica relacionada:** [Boletín de ejercicios UD1](../../ejercicios/ud01.md)
 
+!!! tip "Fundamentos comunes y *stack* del curso"
+    Los primeros bloques de esta unidad (**Cliente/Servidor**, **SSR vs. SPA**, **Arquitectura de 3 capas**, **MVC**, **Decisiones de diseño**, **Servidores web** y **Docker**) son **independientes del lenguaje de programación** y aplican por igual a PHP, Java, Python, Node.js, Go o Rust. A partir de *Puesta en marcha*, *Xdebug* y *Composer* concretamos el entorno de trabajo actual del módulo con **PHP 8.6**.
+
 ---
 
 ## Cliente / Servidor
@@ -32,8 +35,8 @@ Las tecnologías empleadas (y los perfiles de desarrollo asociados) para la gene
 
 | Perfil | Herramienta | Tecnología |
 | :--- | :--- | :--- |
-| *Front-end* / cliente | Navegador web | HTML + CSS + JavaScript |
-| *Back-end* / servidor | Servidor web + BBDD | PHP, Python, Ruby, Java / JSP, .NET / ASP |
+| *Front-end* / cliente | Navegador web | HTML + CSS + JavaScript / TypeScript |
+| *Back-end* / servidor | Servidor web + BBDD | PHP, Python, Java, .NET (C#), Node.js (TS), Go, Rust, Ruby |
 
 !!! info "Perfil *Full-stack*"
     En las ofertas de trabajo, cuando hacen referencia a un *Full-stack developer*, están buscando un perfil que domina tanto el *front-end* como el *back-end*.
@@ -43,6 +46,20 @@ Las tecnologías empleadas (y los perfiles de desarrollo asociados) para la gene
 A día de hoy, gran parte del desarrollo web está transicionando de una arquitectura web cliente-servidor clásica —donde el cliente realiza llamadas al *backend* que devuelve páginas completas— hacia una arquitectura **SPA** (*Single Page Application*), donde el cliente gana mucho mayor peso y sigue una programación reactiva que accede a servicios remotos REST (comunicándose mediante JSON).
 
 <iframe class="anatomy-embed" src="../../assets/ud01/spa-vs-tradicional.html" title="Comparativa interactiva: Arquitectura tradicional vs. Single Page Application (SPA)" loading="lazy"></iframe>
+
+#### SSR (*Server-Side Rendering*) frente a SPA
+
+En el desarrollo web actual suele compararse el renderizado en servidor (**SSR**, habitual en aplicaciones tradicionales y *metaframeworks* modernos) con las aplicaciones de página única (**SPA**):
+
+| Criterio | SSR (*Server-Side Rendering*) | SPA (*Single Page Application*) |
+| :--- | :--- | :--- |
+| **Primera carga** | Rápida: el servidor entrega HTML listo para pintar. | Más pesada: primero descarga el *bundle* JavaScript y luego pide datos. |
+| **SEO e indexación** | Excelente de serie (el HTML contiene todo el contenido). | Requiere atención extra (prerrenderizado o SSR híbrido). |
+| **Navegación posterior** | Recarga la página completa (o actualiza fragmentos parciales). | Muy fluida: solo intercambia datos ligeros en `JSON` y actualiza el DOM. |
+| **Casos habituales** | Tiendas, portales de contenido, blogs, webs corporativas. | Paneles de control, herramientas interactivas, aplicaciones tipo escritorio. |
+
+!!! note "Arquitecturas híbridas"
+    Hoy en día muchos *frameworks* combinan ambos enfoques: renderizan la primera visita en el servidor (SSR) para ganar velocidad y SEO, y luego «hidratan» la interfaz en el cliente para comportarse como una SPA.
 
 ## Arquitectura de 3 capas
 
@@ -125,14 +142,15 @@ Un **servidor de aplicaciones** ofrece servicios adicionales a los de un servido
 
 ### Lenguajes en el servidor
 
-Las aplicaciones que generan páginas web o APIs en el servidor se programan en lenguajes como:
+Las aplicaciones que generan páginas web o APIs en el servidor se programan en distintos ecosistemas según los requisitos del proyecto:
 
-- PHP
-- Java EE (*Servlets* / JSP)
-- Python
-- ASP.NET (C# / Visual Basic .NET)
-- Ruby
-- *(Otros ecosistemas modernos como JavaScript/TypeScript con Node.js, Go o Rust)*
+- **PHP:** muy extendido en desarrollo web clásico y moderno (*Laravel*, *Symfony*), sencillo de desplegar y con gran madurez.
+- **Java / Jakarta EE (y Spring Boot):** estándar histórico en grandes sistemas empresariales.
+- **JavaScript / TypeScript (Node.js, Deno, Bun):** permite compartir lenguaje entre *front-end* y *back-end*, muy habitual en APIs y aplicaciones en tiempo real.
+- **Python:** muy popular en APIs rápidas (*FastAPI*, *Django*) e integración con ciencia de datos e IA.
+- **C# / ASP.NET Core:** ecosistema sólido y de alto rendimiento impulsado por Microsoft.
+- **Go y Rust:** lenguajes compilados orientados a alto rendimiento, baja latencia y concurrencia segura (*Gin/Fiber* en Go; *Axum/Actix Web* en Rust), cada vez más presentes en microservicios y *backends* críticos.
+- **Ruby:** conocido por su productividad en aplicaciones web con *Ruby on Rails*.
 
 #### Java EE
 
@@ -142,9 +160,9 @@ Las aplicaciones que generan páginas web o APIs en el servidor se programan en 
 
 #### PHP
 
-- Lenguaje de propósito general diseñado para el desarrollo de páginas web dinámicas.
-- En un principio fue un lenguaje no tipado (hoy soporta declaraciones de tipos en funciones, propiedades y retornos).
-- Actualmente en la **versión 8**. Se recomienda al menos utilizar una versión superior a la 7.0.
+- Lenguaje de propósito general diseñado para el desarrollo de páginas web dinámicas y APIs de servidor.
+- Aunque en sus orígenes era un lenguaje de tipado débil, hoy soporta **tipado estricto** (`declare(strict_types=1)`), declaraciones de tipos en parámetros, propiedades y retornos, programación orientada a objetos moderna y compilador JIT.
+- En este módulo trabajaremos con **PHP 8.6** (la versión actual de la rama 8).
 - Permite código embebido en HTML mediante las etiquetas `<?php` y `?>`.
 - Para generar salida dentro de PHP podemos usar la instrucción `echo`.
 - Dispone de multitud de librerías y *frameworks*: **Laravel**, **Symfony**, CodeIgniter, Laminas (Zend).
@@ -163,7 +181,7 @@ En el siguiente vídeo se ofrece una visión de las tecnologías más utilizadas
 
 ## Puesta en marcha
 
-Para trabajar en un entorno de desarrollo local debemos preparar las herramientas comentadas. A lo largo del curso utilizaremos **PHP 8**.
+Para trabajar en un entorno de desarrollo local debemos preparar las herramientas comentadas. A lo largo del curso utilizaremos **PHP 8.6** dentro de contenedores Docker.
 
 ### Instalación en máquina virtual
 
@@ -292,11 +310,45 @@ Otros comandos habituales:
 - `docker start nombreContenedor`: arrancar un contenedor detenido.
 - `docker images`: ver las imágenes descargadas localmente.
 
-También podemos arrancar, detener y gestionar los contenedores desde la interfaz gráfica de **Docker Desktop**:
-
-![Arranque de contenedor mediante Docker Desktop](https://aitor-medrano.github.io/dwes2122/imagenes/01/dockerdesktop.png)
-
 - Recurso útil: [Hoja de recopilación de los principales comandos de Docker (PDF)](https://github.com/sergarb1/CursoIntroduccionADocker/blob/main/FuentesCurso/Docker%20CheatSheet%20COMPLETA.pdf)
+
+#### Cómo instalar Docker Desktop
+
+En los ordenadores del aula ya está instalado, pero para trabajar en casa conviene seguir los pasos según tu sistema operativo:
+
+=== "Windows (WSL 2)"
+
+    1. Abre PowerShell como administrador y habilita **WSL 2** (Subsistema de Windows para Linux):
+       ```powershell
+       wsl --install
+       ```
+       Reinicia el equipo si Windows lo solicita y asegúrate de tener activada la virtualización en la BIOS/UEFI.
+    2. Descarga el instalador desde [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) y ejecútalo manteniendo marcada la opción **Use WSL 2 instead of Hyper-V**.
+    3. Abre **Docker Desktop** y espera a que el indicador inferior muestre *Engine running*.
+
+=== "macOS"
+
+    1. Descarga el archivo `.dmg` correspondiente a tu procesador (**Apple Silicon** M1/M2/M3/M4 o **Intel**) desde [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/).
+    2. Arrastra el icono de **Docker** a la carpeta *Aplicaciones* y ábrelo por primera vez para conceder los permisos solicitados.
+
+=== "Linux"
+
+    En distribuciones basadas en Ubuntu/Debian puedes instalar **Docker Engine + plugin Compose** directamente desde el repositorio oficial (sin sobrecarga gráfica) o bien el paquete `.deb` de **Docker Desktop**:
+
+    1. Sigue la guía oficial de repositorio apt en [docs.docker.com/engine/install](https://docs.docker.com/engine/install/).
+    2. Añade tu usuario al grupo `docker` para no tener que anteponer `sudo` a cada comando:
+       ```bash
+       sudo usermod -aG docker $USER
+       ```
+       *(Cierra sesión y vuelve a entrar para aplicar el cambio).*
+
+Para comprobar que todo ha quedado correctamente instalado, ejecuta en una terminal:
+
+```bash
+docker --version
+docker compose version
+docker run --rm hello-world
+```
 
 #### *Docker stacks*
 
@@ -304,20 +356,21 @@ Existen soluciones preconfiguradas basadas en Docker que empaquetan todo un *sta
 
 ### Entorno de desarrollo (IDE)
 
-En este curso emplearemos [**PhpStorm**](https://www.jetbrains.com/phpstorm/download/) como entorno de desarrollo integrado (IDE).
+En este curso emplearemos [**PhpStorm**](https://www.jetbrains.com/phpstorm/download/) como entorno de desarrollo integrado (IDE) principal, aunque también puedes trabajar cómodamente con [**Visual Studio Code**](https://code.visualstudio.com/) (además de su versión web en [vscode.dev](https://vscode.dev/)).
 
-También se puede utilizar **Visual Studio Code** (o alternativas como [Eclipse PDT](https://www.eclipse.org/pdt/) o [NetBeans](https://netbeans.apache.org/download/index.html), aunque son entornos más pesados).
+#### Comparativa: PhpStorm frente a Visual Studio Code
 
-*VS Code* es un editor de código fuente extensible. Para facilitar el trabajo en el curso son recomendables las siguientes extensiones:
+| Aspecto | PhpStorm (JetBrains) | Visual Studio Code (Microsoft) |
+| :--- | :--- | :--- |
+| **Tipo de herramienta** | IDE completo especializado en PHP y desarrollo web. | Editor de código ligero y extensible mediante plugins. |
+| **Licencia** | Comercial, pero **gratuito para alumnado y profesorado** con correo educativo ([JetBrains Education](https://www.jetbrains.com/community/education/)). | Gratuito y de código abierto (MIT en su núcleo). |
+| **Soporte PHP, Composer y Xdebug** | Integrado de serie: refactorización inteligente, autocompletado profundo, cliente de BBDD, PHPUnit y configuración guiada de Docker/Xdebug. | Requiere instalar y configurar extensiones (`PHP Intelephense`, `PHP Debug`, `Docker`, etc.). |
+| **Consumo de recursos** | Más pesado en RAM y tiempo de indexado inicial. | Arranque muy rápido y bajo consumo en equipos modestos. |
+| **Uso multi-lenguaje** | Excelente en PHP, HTML/CSS/JS y SQL; para otros lenguajes como **Rust** o **Go** requiere otro IDE de JetBrains (RustRover / GoLand). | Un único editor para todo: PHP, TypeScript, Docker, **Rust** (`rust-analyzer`), Go o Python. |
 
-- [PHP Intelephense](https://marketplace.visualstudio.com/items?itemName=bmewburn.vscode-intelephense-client)
-- [Docker](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-docker)
-
-Desde la extensión de *Docker* en VS Code es posible ver contenedores e imágenes, iniciar/detener/reiniciar contenedores, explorar archivos o abrir un terminal interactivo con clic derecho:
-
-![Opciones mediante extensión Docker en VS Code](https://aitor-medrano.github.io/dwes2122/imagenes/01/vscodedocker.png)
-
-También existe la versión web de Visual Studio Code accesible en [vscode.dev](https://vscode.dev/).
+!!! tip "¿Cuál elegir?"
+    - En **clase de PHP** recomendamos **PhpStorm** porque ahorra mucho tiempo configurando Xdebug, Composer, bases de datos y refactorizaciones.
+    - Si prefieres un entorno más ligero o quieres mantener el mismo editor para otros lenguajes (como JavaScript/TypeScript o una futura transición a **Rust**), **Visual Studio Code** con las extensiones [PHP Intelephense](https://marketplace.visualstudio.com/items?itemName=bmewburn.vscode-intelephense-client), [PHP Debug](https://marketplace.visualstudio.com/items?itemName=xdebug.php-debug) y [Docker](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-docker) es una alternativa excelente.
 
 ## Configuración de Docker para el proyecto
 
@@ -511,7 +564,7 @@ Cuando trabajamos con un entorno de ejecución remoto (como un contenedor Docker
 
 ### Composer
 
-![Logo de Composer](https://aitor-medrano.github.io/dwes2122/imagenes/05/logo-composer.png){ width="96" align="left" }
+![Logo de Composer](../../assets/ud01/logo-composer.png){ width="96" align="left" }
 
 [Composer](https://getcomposer.org/) es el gestor de librerías y dependencias de referencia en PHP. Instala y actualiza paquetes garantizando que todo el equipo de desarrollo trabaje con el mismo entorno y versiones, y además proporciona *autoloading* automático de clases.
 
