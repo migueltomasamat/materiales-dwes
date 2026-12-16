@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arquitectura Hexagonal y DDD en DAWmobiliaria</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.12);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 15px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .hex-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  svg.hex { width: 100%; height: auto; display: block; }
+
+  .zone { transition: opacity 240ms var(--ease); }
+  .zone.dim { opacity: 0.35; }
+  .z-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.6; transition: stroke 240ms var(--ease), fill 240ms var(--ease), stroke-width 240ms var(--ease); }
+  .zone.hi-accent .z-box { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 2.3; }
+  .zone.hi-purple .z-box { stroke: var(--purple); fill: var(--purple-soft); stroke-width: 2.3; }
+  .zone.hi-warn .z-box { stroke: var(--warn); fill: var(--warn-soft); stroke-width: 2.3; }
+  .zone.hi-ok .z-box { stroke: var(--ok); fill: var(--ok-soft); stroke-width: 2.3; }
+
+  .z-k { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.8px; font-weight: 700; fill: var(--muted); }
+  .z-t { font-size: 12px; font-weight: 700; fill: var(--fg); }
+  .z-s { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; fill: var(--muted); }
+  .dep { stroke: var(--border); stroke-width: 2; fill: none; transition: stroke 240ms var(--ease); }
+  .dep.lit { stroke: var(--accent); stroke-width: 2.5; }
+  .dep-txt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.8px; font-weight: 700; fill: var(--muted); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--pill-bg);
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  pre.code {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.3px;
+    line-height: 1.52;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cls { color: #fbbf24; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">FIG. 9.2</span>
+        <span class="fig-title">Arquitectura Hexagonal (Puertos y Adaptadores) + DDD en DAWmobiliaria</span>
+      </div>
+      <div class="controls" role="group" aria-label="Capas de Arquitectura Hexagonal">
+        <button class="btn play" id="playBtn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn mode-btn" data-mode="0" type="button" aria-pressed="true">1. Dominio DDD</button>
+        <button class="btn mode-btn" data-mode="1" type="button" aria-pressed="false">2. Caso de Uso</button>
+        <button class="btn mode-btn" data-mode="2" type="button" aria-pressed="false">3. Adaptadores</button>
+        <button class="btn mode-btn" data-mode="3" type="button" aria-pressed="false">4. Pest Arch</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="hex-card">
+        <svg class="hex" viewBox="0 0 920 184" role="img" aria-label="Adaptadores primarios, aplicación, dominio puro con puertos y adaptadores secundarios">
+          <!-- Dependency arrows (always pointing inward to Domain) -->
+          <line id="d0" class="dep" x1="196" y1="92" x2="266" y2="92"></line>
+          <polygon id="dh0" points="268,92 260,87 260,97" fill="var(--border)"></polygon>
+          <text class="dep-txt" x="232" y="82" text-anchor="middle">invoca</text>
+
+          <line id="d1" class="dep" x1="724" y1="92" x2="654" y2="92"></line>
+          <polygon id="dh1" points="652,92 660,87 660,97" fill="var(--border)"></polygon>
+          <text class="dep-txt" x="688" y="82" text-anchor="middle">implements</text>
+
+          <!-- Left: Driving / Primary Adapters -->
+          <g id="z-in" class="zone">
+            <rect class="z-box" x="14" y="20" width="182" height="144" rx="10"></rect>
+            <text class="z-k" x="26" y="40">ADAPTADORES PRIMARIOS</text>
+            <text class="z-t" x="26" y="62">Entrada (Driving)</text>
+            <text class="z-s" x="26" y="84">• InmuebleApiController</text>
+            <text class="z-s" x="26" y="102">• InmuebleWebController</text>
+            <text class="z-s" x="26" y="120">• Artisan CLI / Jobs</text>
+            <text class="z-s" x="26" y="138">• Tests Pest</text>
+          </g>
+
+          <!-- Center outer: Application / Use Cases -->
+          <g id="z-app" class="zone">
+            <rect class="z-box" x="270" y="14" width="380" height="156" rx="12"></rect>
+            <text class="z-k" x="284" y="34">CAPA DE APLICACIÓN (CASOS DE USO)</text>
+            <text class="z-s" x="284" y="51">RegistrarInmuebleUseCase · AceptarOfertaUseCase</text>
+          </g>
+
+          <!-- Center inner: Pure Domain + Ports -->
+          <g id="z-dom" class="zone">
+            <rect class="z-box" x="284" y="64" width="352" height="92" rx="10"></rect>
+            <text class="z-k" x="296" y="83">DOMINIO PURO (DDD · 0 DEPENDENCIAS LARAVEL)</text>
+            <text class="z-t" x="296" y="104">Inmueble · ReferenciaCatastral (VO) · Oferta</text>
+            <text class="z-s" x="296" y="124">Puertos: InmuebleRepository · GeolocalizadorPort</text>
+            <text class="z-s" x="296" y="141">Reglas de negocio e invariantes en 1 ms</text>
+          </g>
+
+          <!-- Right: Driven / Secondary Adapters -->
+          <g id="z-out" class="zone">
+            <rect class="z-box" x="724" y="20" width="182" height="144" rx="10"></rect>
+            <text class="z-k" x="736" y="40">ADAPTADORES SECUNDARIOS</text>
+            <text class="z-t" x="736" y="62">Infraestructura (Driven)</text>
+            <text class="z-s" x="736" y="84">• EloquentInmuebleRepo</text>
+            <text class="z-s" x="736" y="102">• CatastroHttpAdapter</text>
+            <text class="z-s" x="736" y="120">• RedisCacheAdapter</text>
+            <text class="z-s" x="736" y="138">• FakeCatastro (Test)</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Implementación en PHP 8.6 / Laravel 13</span>
+            <span class="pill" id="leftPill"></span>
+          </div>
+          <pre class="code" id="leftCode"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Inyección / Regla de dependencias</span>
+            <span class="pill" id="rightPill"></span>
+          </div>
+          <pre class="code" id="rightCode"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="caption"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MODES = [
+    {
+      zones: { in: 'dim', app: 'dim', dom: 'hi-purple', out: 'dim' },
+      deps: [false, false],
+      leftPill: 'Domain/ValueObjects/ReferenciaCatastral.php',
+      rightPill: 'Domain/Ports/GeolocalizadorPort.php',
+      left: `<span class="kw">final readonly class</span> <span class="cls">ReferenciaCatastral</span>
+{
+    <span class="kw">public function</span> <span class="fn">__construct</span>(<span class="kw">public string</span> $valor)
+    {
+        <span class="kw">if</span> (! <span class="fn">preg_match</span>(<span class="str">'/^[0-9A-Z]{20}$/'</span>, $valor)) {
+            <span class="kw">throw new</span> <span class="cls">DomainException</span>(<span class="str">'Catastro inválido'</span>);
+        }
+    }
+
+    <span class="kw">public function</span> <span class="fn">parcela14</span>(): <span class="kw">string</span>
+    {
+        <span class="kw">return</span> <span class="fn">substr</span>($this->valor, 0, 14);
+    }
+}`,
+      right: `<span class="cm">// El dominio define QUÉ necesita, nunca CÓMO</span>
+<span class="kw">interface</span> <span class="cls">GeolocalizadorPort</span>
+{
+    <span class="kw">public function</span> <span class="fn">localizar</span>(
+        <span class="cls">ReferenciaCatastral</span> $rc
+    ): ?<span class="cls">Coordenadas</span>;
+}
+
+<span class="cm">// No importa Illuminate\\* ni Http ni Eloquent</span>`,
+      caption: '<strong>1. Dominio puro y DDD:</strong> un <em>Value Object</em> como <code>ReferenciaCatastral</code> garantiza por construcción que jamás exista una referencia inválida en memoria. Los <strong>Puertos</strong> son interfaces PHP puras definidas dentro del dominio.'
+    },
+    {
+      zones: { in: 'dim', app: 'hi-accent', dom: 'hi-purple', out: 'dim' },
+      deps: [true, false],
+      leftPill: 'Application/RegistrarInmuebleUseCase.php',
+      rightPill: 'Controlador fino (Driving)',
+      left: `<span class="kw">final readonly class</span> <span class="cls">RegistrarInmuebleUseCase</span>
+{
+    <span class="kw">public function</span> <span class="fn">__construct</span>(
+        <span class="kw">private</span> <span class="cls">InmuebleRepository</span> $repo,
+        <span class="kw">private</span> <span class="cls">GeolocalizadorPort</span> $geo,
+    ) {}
+
+    <span class="kw">public function</span> <span class="fn">execute</span>(<span class="cls">RegistrarInmuebleDTO</span> $dto): <span class="cls">Inmueble</span>
+    {
+        $rc     = <span class="kw">new</span> <span class="cls">ReferenciaCatastral</span>($dto->catastro);
+        $coords = $this->geo-><span class="fn">localizar</span>($rc);
+        <span class="kw">return</span> $this->repo-><span class="fn">guardar</span>($rc, $dto->direccion, $coords);
+    }
+}`,
+      right: `<span class="cm">// Tanto Web como API llaman al mismo Caso de Uso</span>
+<span class="kw">public function</span> <span class="fn">store</span>(
+    <span class="cls">StoreInmuebleRequest</span> $req,
+    <span class="cls">RegistrarInmuebleUseCase</span> $useCase
+) {
+    $inmueble = $useCase-><span class="fn">execute</span>($req-><span class="fn">toDto</span>());
+    <span class="kw">return</span> <span class="cls">MiRespuesta</span>::<span class="fn">created</span>($inmueble-><span class="fn">toArray</span>());
+}`,
+      caption: '<strong>2. Capa de Aplicación (Casos de uso):</strong> la lógica de negocio deja de duplicarse entre controladores Web, API y comandos Artisan. Todos invocan el mismo <code>RegistrarInmuebleUseCase</code>.'
+    },
+    {
+      zones: { in: 'dim', app: 'dim', dom: 'hi-purple', out: 'hi-warn' },
+      deps: [false, true],
+      leftPill: 'Infrastructure/CatastroHttpAdapter.php',
+      rightPill: 'AppServiceProvider::register()',
+      left: `<span class="kw">final class</span> <span class="cls">CatastroHttpAdapter</span> <span class="kw">implements</span> <span class="cls">GeolocalizadorPort</span>
+{
+    <span class="kw">public function</span> <span class="fn">localizar</span>(<span class="cls">ReferenciaCatastral</span> $rc): ?<span class="cls">Coordenadas</span>
+    {
+        $res = <span class="cls">Http</span>::<span class="fn">timeout</span>(4)-><span class="fn">get</span>(<span class="str">'https://ovc.catastro...'</span>, [
+            <span class="str">'RC'</span> => $rc-><span class="fn">parcela14</span>(),
+        ]);
+        <span class="kw">return</span> $res-><span class="fn">ok</span>() ? <span class="cls">Coordenadas</span>::<span class="fn">fromCatastro</span>($res) : <span class="kw">null</span>;
+    }
+}`,
+      right: `<span class="cm">// Principio de Inversión de Dependencias (SOLID - D)</span>
+$this->app-><span class="fn">bind</span>(
+    <span class="cls">GeolocalizadorPort</span>::<span class="kw">class</span>,
+    <span class="cls">CatastroHttpAdapter</span>::<span class="kw">class</span>
+);
+$this->app-><span class="fn">bind</span>(
+    <span class="cls">InmuebleRepository</span>::<span class="kw">class</span>,
+    <span class="cls">EloquentInmuebleRepository</span>::<span class="kw">class</span>
+);`,
+      caption: '<strong>3. Adaptadores secundarios e Inversión de Dependencias:</strong> mañana puedes cambiar el Catastro por Nominatim/OpenStreetMap o migrar de Eloquent a SQLx/otra BD creando un nuevo adaptador sin tocar una sola línea del dominio.'
+    },
+    {
+      zones: { in: 'hi-ok', app: 'hi-ok', dom: 'hi-ok', out: 'dim' },
+      deps: [true, true],
+      leftPill: 'tests/Arch/HexagonalArchTest.php',
+      rightPill: 'Test unitario sin BD ni red',
+      left: `<span class="cm">// Pest 4 verifica las fronteras arquitectónicas en CI</span>
+<span class="fn">arch</span>(<span class="str">'el dominio no depende de Laravel ni Eloquent'</span>)
+    -><span class="fn">expect</span>(<span class="str">'App\\Domain'</span>)
+    -><span class="fn">not</span>()-><span class="fn">toUse</span>([
+        <span class="str">'Illuminate\\Database'</span>,
+        <span class="str">'Illuminate\\Http'</span>,
+        <span class="str">'Illuminate\\Support\\Facades'</span>,
+    ]);`,
+      right: `<span class="cm">// Test del caso de uso en 2 ms con Fake en memoria</span>
+<span class="fn">it</span>(<span class="str">'registra un inmueble geolocalizado'</span>, <span class="kw">function</span> () {
+    $uc = <span class="kw">new</span> <span class="cls">RegistrarInmuebleUseCase</span>(
+        <span class="kw">new</span> <span class="cls">InMemoryInmuebleRepo</span>(),
+        <span class="kw">new</span> <span class="cls">FakeGeolocalizador</span>(38.48, -0.77),
+    );
+    $res = $uc-><span class="fn">execute</span>($dto);
+    <span class="fn">expect</span>($res->latitud)-><span class="fn">toBe</span>(38.48);
+});`,
+      caption: '<strong>4. Verificación automática de fronteras (<code>Pest Arch</code>):</strong> en proyectos empresariales las reglas de arquitectura no se dejan a la memoria; <code>Pest Arch</code> falla el pipeline de CI si alguien acopla el dominio a Eloquent o HTTP.'
+    }
+  ];
+
+  let idx = 0, timer = null;
+  const btns = Array.from(document.querySelectorAll('.mode-btn'));
+  const playBtn = document.getElementById('playBtn');
+  const zEls = {
+    in: document.getElementById('z-in'),
+    app: document.getElementById('z-app'),
+    dom: document.getElementById('z-dom'),
+    out: document.getElementById('z-out')
+  };
+  const d0 = document.getElementById('d0'), dh0 = document.getElementById('dh0');
+  const d1 = document.getElementById('d1'), dh1 = document.getElementById('dh1');
+
+  function render(i) {
+    idx = i;
+    const m = MODES[i];
+    btns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    Object.entries(zEls).forEach(([k, el]) => {
+      el.setAttribute('class', 'zone ' + m.zones[k]);
+    });
+    d0.classList.toggle('lit', m.deps[0]);
+    dh0.setAttribute('fill', m.deps[0] ? 'var(--accent)' : 'var(--border)');
+    d1.classList.toggle('lit', m.deps[1]);
+    dh1.setAttribute('fill', m.deps[1] ? 'var(--accent)' : 'var(--border)');
+    document.getElementById('leftPill').textContent = m.leftPill;
+    document.getElementById('rightPill').textContent = m.rightPill;
+    document.getElementById('leftCode').innerHTML = m.left;
+    document.getElementById('rightCode').innerHTML = m.right;
+    document.getElementById('caption').innerHTML = m.caption;
+    notifyHeight();
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = '▶ Play';
+  }
+  function startPlay() {
+    if (timer) { stopPlay(); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { render((idx + 1) % MODES.length); return; }
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = '⏸ Pausa';
+    render(0);
+    timer = setInterval(() => {
+      if (idx >= MODES.length - 1) { stopPlay(); return; }
+      render(idx + 1);
+    }, 2000);
+  }
+
+  btns.forEach(b => b.addEventListener('click', () => { stopPlay(); render(Number(b.dataset.mode)); }));
+  playBtn.addEventListener('click', startPlay);
+
+  function notifyHeight() {
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-hexagonal', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'anatomy-theme') {
+      document.body.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      notifyHeight();
+    }
+  });
+  new ResizeObserver(notifyHeight).observe(document.body);
+  render(0);
+})();
+</script>
+</body>
+</html>

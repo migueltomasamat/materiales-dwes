@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Resiliencia: Circuit Breaker e Idempotencia en DAWmobiliaria</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.12);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 15px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .sm-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  svg.sm { width: 100%; height: auto; display: block; }
+  .st-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.6; transition: stroke 240ms var(--ease), fill 240ms var(--ease), stroke-width 240ms var(--ease); }
+  .st.active-ok .st-box { stroke: var(--ok); fill: var(--ok-soft); stroke-width: 2.4; }
+  .st.active-danger .st-box { stroke: var(--danger); fill: var(--danger-soft); stroke-width: 2.4; }
+  .st.active-warn .st-box { stroke: var(--warn); fill: var(--warn-soft); stroke-width: 2.4; }
+  .st.active-accent .st-box { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 2.4; }
+  .st-t { font-size: 12px; font-weight: 700; fill: var(--fg); }
+  .st-s { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; fill: var(--muted); }
+  .edge { stroke: var(--border); stroke-width: 2; fill: none; }
+  .edge.lit { stroke: var(--accent); stroke-width: 2.4; }
+  .elbl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.6px; font-weight: 700; fill: var(--muted); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--pill-bg);
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.danger { background: var(--danger-soft); color: var(--danger); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); }
+
+  pre.code {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.3px;
+    line-height: 1.52;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cls { color: #fbbf24; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .kv-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .kv {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 7px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); font-size: 12px;
+  }
+  .kv-k { font-weight: 650; color: var(--muted); white-space: nowrap; }
+  .kv-v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.3px; color: var(--fg); text-align: right; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">FIG. 9.3</span>
+        <span class="fig-title">Resiliencia ante fallos: Circuit Breaker (Catastro) e Idempotencia</span>
+      </div>
+      <div class="controls" role="group" aria-label="Estados de resiliencia">
+        <button class="btn play" id="playBtn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. Closed (OK)</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Open (Caído)</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. Half-Open</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Idempotencia</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="sm-card">
+        <svg class="sm" viewBox="0 0 920 124" role="img" aria-label="Máquina de estados del Circuit Breaker y clave de idempotencia">
+          <line id="e0" class="edge" x1="196" y1="62" x2="268" y2="62"></line>
+          <polygon id="eh0" points="270,62 262,57 262,67" fill="var(--border)"></polygon>
+          <text class="elbl" x="232" y="52" text-anchor="middle">≥ 5 fallos</text>
+
+          <line id="e1" class="edge" x1="450" y1="62" x2="522" y2="62"></line>
+          <polygon id="eh1" points="524,62 516,57 516,67" fill="var(--border)"></polygon>
+          <text class="elbl" x="486" y="52" text-anchor="middle">tras 60 s</text>
+
+          <line id="e2" class="edge" x1="704" y1="62" x2="740" y2="62"></line>
+          <polygon id="eh2" points="742,62 734,57 734,67" fill="var(--border)"></polygon>
+
+          <g id="s0" class="st active-ok">
+            <rect class="st-box" x="14" y="20" width="182" height="84" rx="10"></rect>
+            <text class="st-t" x="26" y="47">CLOSED (Normal)</text>
+            <text class="st-s" x="26" y="67">Catastro OK (200 ms)</text>
+            <text class="st-s" x="26" y="85">Fallos seguidos: 0 / 5</text>
+          </g>
+
+          <g id="s1" class="st">
+            <rect class="st-box" x="272" y="20" width="178" height="84" rx="10"></rect>
+            <text class="st-t" x="284" y="47">OPEN (Cortado)</text>
+            <text class="st-s" x="284" y="67">Fail-fast 1 ms (0 HTTP)</text>
+            <text class="st-s" x="284" y="85">Encola Job en Redis</text>
+          </g>
+
+          <g id="s2" class="st">
+            <rect class="st-box" x="526" y="20" width="178" height="84" rx="10"></rect>
+            <text class="st-t" x="538" y="47">HALF-OPEN (Sonda)</text>
+            <text class="st-s" x="538" y="67">Deja pasar 1 sonda</text>
+            <text class="st-s" x="538" y="85">OK→Closed · Fail→Open</text>
+          </g>
+
+          <g id="s3" class="st">
+            <rect class="st-box" x="744" y="20" width="162" height="84" rx="10"></rect>
+            <text class="st-t" x="756" y="47">IDEMPOTENCIA</text>
+            <text class="st-s" x="756" y="67">Idempotency-Key</text>
+            <text class="st-s" x="756" y="85">Reintento sin duplicar</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Implementación en DAWmobiliaria</span>
+            <span class="pill ok" id="codePill"></span>
+          </div>
+          <pre class="code" id="codeBox"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Comportamiento observado</span>
+            <span class="pill ok" id="statePill"></span>
+          </div>
+          <div class="kv-list" id="kvBox"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="caption"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STEPS = [
+    {
+      active: 0, cls: 'active-ok', tone: 'ok',
+      codePill: 'Circuit: CLOSED', statePill: 'Latencia: 210 ms',
+      code: `<span class="cm">// Circuito cerrado: consulta Catastro normalmente</span>
+<span class="kw">if</span> (<span class="cls">Cache</span>::<span class="fn">get</span>(<span class="str">'cb:catastro:open'</span>)) {
+    <span class="kw">return</span> $this-><span class="fn">fallbackEncolado</span>($inmueble);
+}
+
+$res = <span class="cls">Http</span>::<span class="fn">timeout</span>(3)-><span class="fn">get</span>($url, [<span class="str">'RC'</span> => $rc]);
+<span class="cls">Cache</span>::<span class="fn">forget</span>(<span class="str">'cb:catastro:fails'</span>); <span class="cm">// Reset contador</span>`,
+      kvs: [
+        ['Estado circuito', 'CLOSED (tráfico normal al Catastro)'],
+        ['Timeout estricto', '3 s (nunca bloquear PHP-FPM 30 s)'],
+        ['Experiencia usuario', 'Inmueble geolocalizado al instante'],
+        ['Fallos acumulados', '0 de 5']
+      ],
+      caption: '<strong>1. Estado <code>CLOSED</code>:</strong> el servicio externo del Catastro responde dentro del <em>timeout</em>. Cada éxito mantiene el contador de fallos a cero.'
+    },
+    {
+      active: 1, cls: 'active-danger', tone: 'danger',
+      codePill: 'Circuit: OPEN', statePill: 'Fail-fast: 1 ms',
+      code: `<span class="cm">// Tras 5 timeouts seguidos, abrimos el circuito 60 s</span>
+$fails = <span class="cls">Cache</span>::<span class="fn">increment</span>(<span class="str">'cb:catastro:fails'</span>);
+<span class="kw">if</span> ($fails >= 5) {
+    <span class="cls">Cache</span>::<span class="fn">put</span>(<span class="str">'cb:catastro:open'</span>, <span class="kw">true</span>, 60);
+}
+
+<span class="cm">// Fallback degradado: guarda inmueble y encola geo</span>
+<span class="cls">SincronizarCatastroJob</span>::<span class="fn">dispatch</span>($inmueble->id);`,
+      kvs: [
+        ['Estado circuito', 'OPEN (bloqueado 60 s)'],
+        ['Llamadas externas', '0 (evita fallo en cascada de workers)'],
+        ['Fallback elegante', 'Alta del inmueble OK + Job en cola'],
+        ['Latencia percibida', 'De 3.000 ms (timeout) baja a 15 ms']
+      ],
+      caption: '<strong>2. Estado <code>OPEN</code> (protección contra cascadas):</strong> si el Catastro cae, el <em>Circuit Breaker</em> corta las llamadas durante 60 s para no saturar los workers de Laravel, y delega la geolocalización a una cola asíncrona.'
+    },
+    {
+      active: 2, cls: 'active-warn', tone: 'warn',
+      codePill: 'Circuit: HALF-OPEN', statePill: '1 sonda de prueba',
+      code: `<span class="cm">// Pasados 60 s, se permite 1 sola petición sonda</span>
+<span class="kw">if</span> (<span class="cls">Cache</span>::<span class="fn">lock</span>(<span class="str">'cb:catastro:probe'</span>, 10)-><span class="fn">get</span>()) {
+    $ok = $this-><span class="fn">consultarCatastro</span>($rc);
+    <span class="kw">if</span> ($ok) {
+        <span class="cls">Cache</span>::<span class="fn">forget</span>(<span class="str">'cb:catastro:fails'</span>); <span class="cm">// → CLOSED</span>
+    } <span class="kw">else</span> {
+        <span class="cls">Cache</span>::<span class="fn">put</span>(<span class="str">'cb:catastro:open'</span>, <span class="kw">true</span>, 60); <span class="cm">// → OPEN</span>
+    }
+}`,
+      kvs: [
+        ['Estado circuito', 'HALF-OPEN (verificación controlada)'],
+        ['Concurrencia', 'Cache::lock() evita enviar 100 sondas a la vez'],
+        ['Si la sonda acierta', 'Vuelve a CLOSED automáticamente'],
+        ['Si vuelve a fallar', 'Reinicia ventana OPEN otros 60 s']
+      ],
+      caption: '<strong>3. Estado <code>HALF-OPEN</code>:</strong> expirada la ventana de espera, un bloqueo distribuido (<code>Cache::lock</code>) deja pasar una única petición sonda para comprobar si el Catastro se ha recuperado.'
+    },
+    {
+      active: 3, cls: 'active-accent', tone: 'accent',
+      codePill: 'Idempotency-Key', statePill: '0 duplicados',
+      code: `<span class="cm">// El cliente envía UUID único en la cabecera</span>
+<span class="cm">// Idempotency-Key: 7c9e6679-7425-40de-944b-e07fc1f90ae7</span>
+$key = <span class="str">'idem:oferta:'</span> . $req-><span class="fn">header</span>(<span class="str">'Idempotency-Key'</span>);
+
+<span class="kw">return</span> <span class="cls">Cache</span>::<span class="fn">remember</span>($key, 3600, <span class="kw">function</span> () <span class="kw">use</span> ($req) {
+    <span class="kw">return</span> $this-><span class="fn">crearOferta</span>($req-><span class="fn">validated</span>());
+});`,
+      kvs: [
+        ['Problema real', 'Doble clic o reintento móvil duplica oferta/cobro'],
+        ['Solución', 'Cabecera Idempotency-Key (UUID v4)'],
+        ['1.ª petición', 'Ejecuta INSERT y guarda respuesta asociada'],
+        ['2.ª petición (retry)', 'Devuelve mismo resultado sin duplicar fila']
+      ],
+      caption: '<strong>4. Idempotencia en operaciones críticas:</strong> en redes inestables el cliente reintenta un <code>POST /api/ofertas</code>. Gracias a <code>Idempotency-Key</code> (o clave única en BD), ejecutar la misma operación N veces produce exactamente el mismo efecto que ejecutarla una vez.'
+    }
+  ];
+
+  let idx = 0, timer = null;
+  const btns = Array.from(document.querySelectorAll('.step-btn'));
+  const playBtn = document.getElementById('playBtn');
+  const sts = [0,1,2,3].map(i => document.getElementById('s' + i));
+  const es = [0,1,2].map(i => document.getElementById('e' + i));
+  const ehs = [0,1,2].map(i => document.getElementById('eh' + i));
+
+  function render(i) {
+    idx = i;
+    const s = STEPS[i];
+    btns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    sts.forEach((el, k) => el.setAttribute('class', k === s.active ? 'st ' + s.cls : 'st'));
+    es.forEach((e, k) => {
+      const lit = k === i - 1;
+      e.classList.toggle('lit', lit);
+      ehs[k].setAttribute('fill', lit ? 'var(--accent)' : 'var(--border)');
+    });
+    const cp = document.getElementById('codePill');
+    const sp = document.getElementById('statePill');
+    cp.textContent = s.codePill; cp.className = 'pill ' + s.tone;
+    sp.textContent = s.statePill; sp.className = 'pill ' + s.tone;
+    document.getElementById('codeBox').innerHTML = s.code;
+    document.getElementById('kvBox').innerHTML = s.kvs.map(([k, v]) =>
+      `<div class="kv"><span class="kv-k">${k}</span><span class="kv-v">${v}</span></div>`
+    ).join('');
+    document.getElementById('caption').innerHTML = s.caption;
+    notifyHeight();
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = '▶ Play';
+  }
+  function startPlay() {
+    if (timer) { stopPlay(); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { render((idx + 1) % STEPS.length); return; }
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = '⏸ Pausa';
+    render(0);
+    timer = setInterval(() => {
+      if (idx >= STEPS.length - 1) { stopPlay(); return; }
+      render(idx + 1);
+    }, 2000);
+  }
+
+  btns.forEach(b => b.addEventListener('click', () => { stopPlay(); render(Number(b.dataset.step)); }));
+  playBtn.addEventListener('click', startPlay);
+
+  function notifyHeight() {
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-resiliencia', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'anatomy-theme') {
+      document.body.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      notifyHeight();
+    }
+  });
+  new ResizeObserver(notifyHeight).observe(document.body);
+  render(0);
+})();
+</script>
+</body>
+</html>

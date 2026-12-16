@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Datos a escala, Teorema CAP y Repositorio Analítico BI</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.12);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 15px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .cards-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 720px) {
+    .cards-row { grid-template-columns: 1fr; }
+  }
+  .mcard {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+  .mcard.hi-accent { border-color: var(--accent); background: var(--accent-soft); }
+  .mcard.hi-ok { border-color: var(--ok); background: var(--ok-soft); }
+  .mcard.hi-warn { border-color: var(--warn); background: var(--warn-soft); }
+  .mcard.hi-purple { border-color: var(--purple); background: var(--purple-soft); }
+  .mcard-k { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .mcard-t { margin-top: 3px; font-size: 13px; font-weight: 700; color: var(--fg); }
+  .mcard-s { margin-top: 4px; font-size: 11.8px; color: var(--muted); line-height: 1.4; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--pill-bg);
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  pre.code {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.3px;
+    line-height: 1.52;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cls { color: #fbbf24; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .kv-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .kv {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 7px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); font-size: 12px;
+  }
+  .kv-k { font-weight: 650; color: var(--muted); white-space: nowrap; }
+  .kv-v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.3px; color: var(--fg); text-align: right; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">FIG. 9.4</span>
+        <span class="fig-title">Datos a escala, Sistemas Distribuidos (CAP) y Analítica BI en DAWmobiliaria</span>
+      </div>
+      <div class="controls" role="group" aria-label="Estrategias de datos a escala">
+        <button class="btn play" id="playBtn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn mode-btn" data-mode="0" type="button" aria-pressed="true">1. Índices + ACID</button>
+        <button class="btn mode-btn" data-mode="1" type="button" aria-pressed="false">2. Sharding + Hash</button>
+        <button class="btn mode-btn" data-mode="2" type="button" aria-pressed="false">3. CAP + Consenso</button>
+        <button class="btn mode-btn" data-mode="3" type="button" aria-pressed="false">4. OLTP → BI SQL</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="cards-row" id="cardsRow"></div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Ejemplo práctico en DAWmobiliaria</span>
+            <span class="pill" id="leftPill"></span>
+          </div>
+          <pre class="code" id="codeBox"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Compromisos de ingeniería</span>
+            <span class="pill" id="rightPill"></span>
+          </div>
+          <div class="kv-list" id="kvBox"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="caption"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MODES = [
+    {
+      cards: [
+        ['Concepto #8', 'Índice B-Tree compuesto', 'Evita Full Table Scan en filtros ciudad + fecha', 'hi-accent'],
+        ['Concepto #9', 'Transacción ACID', 'Aceptar oferta + bloquear inmueble es atómico', 'hi-accent'],
+        ['Concurrencia', 'lockForUpdate()', 'Impide aceptar dos ofertas rivales a la vez', '']
+      ],
+      leftPill: 'DB::transaction() + Índice',
+      rightPill: 'Integridad OLTP',
+      code: `<span class="cm">// Migración: índice compuesto para búsquedas frecuentes</span>
+$table-><span class="fn">index</span>([<span class="str">'ciudad_id'</span>, <span class="str">'created_at'</span>]);
+
+<span class="cm">// Transacción ACID con bloqueo pesimista de fila</span>
+<span class="cls">DB</span>::<span class="fn">transaction</span>(<span class="kw">function</span> () <span class="kw">use</span> ($inmuebleId, $userId) {
+    $inm = <span class="cls">Inmueble</span>::<span class="fn">lockForUpdate</span>()-><span class="fn">findOrFail</span>($inmuebleId);
+    <span class="kw">if</span> ($inm->vendido_en) <span class="kw">throw new</span> <span class="cls">DomainException</span>(<span class="str">'Ya reservado'</span>);
+    $inm-><span class="fn">update</span>([<span class="str">'vendido_en'</span> => <span class="fn">now</span>(), <span class="str">'comprador_id'</span> => $userId]);
+});`,
+      kvs: [
+        ['Atomicity', 'O se confirma toda la reserva o se hace rollback'],
+        ['Isolation', 'lockForUpdate() serializa dos clics simultáneos'],
+        ['Diagnóstico', 'EXPLAIN ANALYZE verifica Index Scan vs Seq Scan'],
+        ['Coste de índices', 'Aceleran SELECT, pero añaden coste en INSERT']
+      ],
+      caption: '<strong>1. Indexación y ACID:</strong> antes de plantear arquitecturas complejas, el 90 % de los cuellos de botella en una BD relacional se resuelven con índices compuestos adecuados y transacciones ACID bien delimitadas.'
+    },
+    {
+      cards: [
+        ['Concepto #10', 'Replicación Primary/Replica', 'Escala lecturas (listados y fichas)', 'hi-warn'],
+        ['Concepto #11', 'Sharding horizontal', 'Divide filas por clave (p. ej. provincia_id)', 'hi-warn'],
+        ['Concepto #12', 'Hashing consistente', 'Añadir un nodo mueve solo ~1/N de las claves', '']
+      ],
+      leftPill: 'Particionado + Anillo Hash',
+      rightPill: 'Escalado de escritura',
+      code: `<span class="cm">// Problema del módulo clásico: hash(id) % N</span>
+<span class="cm">// Si N pasa de 3 a 4 shards → ¡se reubica >75 % de datos!</span>
+
+<span class="cm">// Hashing consistente (anillo 0..2^32-1):</span>
+<span class="cm">// Cada shard ocupa varios puntos virtuales (vnodes).</span>
+<span class="cm">// Al añadir Shard #4, solo migran las claves entre</span>
+<span class="cm">// su posición en el anillo y el nodo anterior (~25 %).</span>
+
+<span class="cm">-- En PostgreSQL, primer paso antes de sharding:</span>
+<span class="kw">CREATE TABLE</span> eventos_ofertas (...) <span class="kw">PARTITION BY RANGE</span> (created_at);`,
+      kvs: [
+        ['1.º paso real', 'Replicación + particionado local antes de sharding'],
+        ['Clave de shard', 'Mal elegida genera "hot shards" (Madrid vs Soria)'],
+        ['Coste sharding', 'Se pierden JOINs y transacciones entre shards'],
+        ['Hashing consistente', 'Usado en Redis Cluster, Cassandra y CDNs']
+      ],
+      caption: '<strong>2. Replicación, Sharding y Hashing consistente:</strong> la replicación escala lecturas; el <em>sharding</em> reparte escrituras entre varios servidores y el <strong>hashing consistente</strong> minimiza el movimiento de datos al añadir o retirar nodos.'
+    },
+    {
+      cards: [
+        ['Concepto #13', 'Teorema CAP (P es inevitable)', 'Ante partición de red: eliges C (CP) o A (AP)', 'hi-purple'],
+        ['Concepto #14', 'Consistencia eventual', 'Las réplicas/caché convergen en milisegundos', 'hi-purple'],
+        ['Concepto #15', 'Consenso (Raft / Paxos)', 'Elige un líder único y evita split-brain', '']
+      ],
+      leftPill: 'CP vs. AP en DAWmobiliaria',
+      rightPill: 'Sistemas distribuidos',
+      code: `<span class="cm">// Dónde exigir CP (Consistencia Fuerte):</span>
+<span class="cm">// - Aceptar una oferta ganadora / reserva económica</span>
+<span class="cm">// - Asignación de roles/permisos de seguridad</span>
+<span class="cm">// → PostgreSQL Primary (ACID)</span>
+
+<span class="cm">// Dónde aceptar AP + Consistencia Eventual:</span>
+<span class="cm">// - Contador de visitas de un inmueble</span>
+<span class="cm">// - Índice de búsqueda y estadísticas del dashboard</span>
+<span class="cm">// → Redis caché / Vista materializada refrescada</span>`,
+      kvs: [
+        ['Partición (P)', 'En redes reales siempre ocurren cortes parciales'],
+        ['CP (Consistencia)', 'Rechaza escritura antes que devolver dato falso'],
+        ['AP (Disponibilidad)', 'Responde siempre, aunque con segundos de desfase'],
+        ['Raft / Paxos', 'Algoritmos de quórum (N/2 + 1) en etcd, Kafka, BD']
+      ],
+      caption: '<strong>3. CAP, Consistencia eventual y Consenso:</strong> no todo en DAWmobiliaria necesita la misma consistencia. Reservar una vivienda exige consistencia fuerte (CP), mientras que el ranking de viviendas más vistas tolera consistencia eventual (AP).'
+    },
+    {
+      cards: [
+        ['OLTP (Operacional)', 'Tablas inmuebles + ofertas', 'Optimizado para altas y ediciones rápidas', ''],
+        ['Repositorio BI (CE9d)', 'resumen_mercado_ciudad', 'Vista materializada / tabla agregada por ciudad', 'hi-ok'],
+        ['Analítica (CE9g)', 'Window Functions + ECharts', 'Precio/m², mediana y ranking sin sobrecargar OLTP', 'hi-ok']
+      ],
+      leftPill: 'SQL Analítico (PostgreSQL)',
+      rightPill: 'Inteligencia de Negocio',
+      code: `<span class="cm">-- Vista materializada BI en DAWmobiliaria (CE9d + CE9g)</span>
+<span class="kw">CREATE MATERIALIZED VIEW</span> resumen_mercado_ciudad <span class="kw">AS</span>
+<span class="kw">SELECT</span> c.nombre <span class="kw">AS</span> ciudad,
+       <span class="fn">COUNT</span>(i.id) <span class="kw">AS</span> total_inmuebles,
+       <span class="fn">ROUND</span>(<span class="fn">AVG</span>(p.precio / <span class="fn">NULLIF</span>(p.metros, 0)), 2) <span class="kw">AS</span> eur_m2,
+       <span class="fn">RANK</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="fn">AVG</span>(p.precio) <span class="kw">DESC</span>) <span class="kw">AS</span> ranking
+  <span class="kw">FROM</span> inmuebles i
+  <span class="kw">JOIN</span> ciudades c <span class="kw">ON</span> c.id = i.ciudad_id
+  <span class="kw">JOIN</span> perfiles p <span class="kw">ON</span> p.inmueble_id = i.id
+ <span class="kw">GROUP BY</span> c.id, c.nombre;`,
+      kvs: [
+        ['Separación OLTP/BI', 'Evita bloquear la web con agregaciones pesadas'],
+        ['Refresco programado', 'REFRESH MATERIALIZED VIEW CONCURRENTLY (cron)'],
+        ['Consumo ligero', 'Endpoint /api/bi/mercado → Chart.js / ECharts'],
+        ['A mayor escala', 'DuckDB (Parquet) o ClickHouse / Metabase']
+      ],
+      caption: '<strong>4. De OLTP a Inteligencia de Negocio (BI):</strong> creando un repositorio analítico específico (vista materializada + <em>window functions</em>) en PostgreSQL ofrecemos métricas de mercado instantáneas sin necesitar infraestructura Big Data pesada.'
+    }
+  ];
+
+  let idx = 0, timer = null;
+  const btns = Array.from(document.querySelectorAll('.mode-btn'));
+  const playBtn = document.getElementById('playBtn');
+
+  function render(i) {
+    idx = i;
+    const m = MODES[i];
+    btns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    document.getElementById('cardsRow').innerHTML = m.cards.map(([k, t, s, hi]) =>
+      `<div class="mcard ${hi}"><div class="mcard-k">${k}</div><div class="mcard-t">${t}</div><div class="mcard-s">${s}</div></div>`
+    ).join('');
+    document.getElementById('leftPill').textContent = m.leftPill;
+    document.getElementById('rightPill').textContent = m.rightPill;
+    document.getElementById('codeBox').innerHTML = m.code;
+    document.getElementById('kvBox').innerHTML = m.kvs.map(([k, v]) =>
+      `<div class="kv"><span class="kv-k">${k}</span><span class="kv-v">${v}</span></div>`
+    ).join('');
+    document.getElementById('caption').innerHTML = m.caption;
+    notifyHeight();
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = '▶ Play';
+  }
+  function startPlay() {
+    if (timer) { stopPlay(); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { render((idx + 1) % MODES.length); return; }
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = '⏸ Pausa';
+    render(0);
+    timer = setInterval(() => {
+      if (idx >= MODES.length - 1) { stopPlay(); return; }
+      render(idx + 1);
+    }, 2000);
+  }
+
+  btns.forEach(b => b.addEventListener('click', () => { stopPlay(); render(Number(b.dataset.mode)); }));
+  playBtn.addEventListener('click', startPlay);
+
+  function notifyHeight() {
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-datos-cap-bi', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'anatomy-theme') {
+      document.body.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      notifyHeight();
+    }
+  });
+  new ResizeObserver(notifyHeight).observe(document.body);
+  render(0);
+})();
+</script>
+</body>
+</html>

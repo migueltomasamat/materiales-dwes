@@ -9,8 +9,8 @@ Este documento recopila todos los elementos del repositorio que **cambian de un 
 | Variable | Valor actual | Dónde aparece / qué revisar al cambiar de curso |
 | :--- | :--- | :--- |
 | **Curso escolar** | `2026-2027` (`26-27`) | `docs/index.md`, `docs/guia/index.md`, enlaces al proyecto de clase |
-| **Versión de PHP** | **`8.6`** (`php:8.6-apache`, `php:8.6-fpm`) | `docs/temario/ud01/index.md`..`ud07/index.md`, `docs/ejercicios/ud03.md`..`ud07.md`, `docs/assets/ud01/Dockerfile.txt`, `docs/assets/ud01/proyecto.zip`, `docs/assets/ud01/php-ecosistema.html`, `docs/assets/ud02/include-plantillas.html`, `docs/assets/ud03..ud07/*.html`, y futuras UDs |
-| **Versión de Laravel** | **`13.x`** (PHP 8.3–8.6 · Sail + PostgreSQL 18 + Mailpit) | `docs/temario/ud07/index.md`..`ud09/index.md`, `docs/ejercicios/ud07.md`..`ud09.md`, `docs/assets/ud07..ud09/*.html` |
+| **Versión de PHP** | **`8.6`** (`php:8.6-apache`, `php:8.6-fpm`) | `docs/temario/ud01/index.md`..`ud09/index.md`, `docs/ejercicios/ud03.md`..`ud09.md`, `docs/assets/ud01/Dockerfile.txt`, `docs/assets/ud01/proyecto.zip`, `docs/assets/ud01..ud09/*.html` |
+| **Versión de Laravel** | **`13.x`** (PHP 8.3–8.6 · Sail + PostgreSQL 18 + Redis + Mailpit) | `docs/temario/ud07/index.md`..`ud09/index.md`, `docs/ejercicios/ud07.md`..`ud09.md`, `docs/assets/ud07..ud09/*.html` |
 | **Composer** | `composer:2` | `Dockerfile` en `ud01/index.md`, `Dockerfile.txt`, `proyecto.zip` |
 | **Extensiones PHP en Docker** | `mlocati/php-extension-installer` (`install-php-extensions`) | En PHP 8.5+ `opcache` está integrado en el núcleo y en PHP 8.6 se retiró `pecl`. Comprobar en futuras versiones si conviene migrar a `pie` (`ghcr.io/php/pie:bin`). |
 | **MariaDB / MongoDB** | `mariadb:11` · `mongo:7` | `docker-compose.yml` en `ud01/index.md` y dentro de `docs/assets/ud01/proyecto.zip` |

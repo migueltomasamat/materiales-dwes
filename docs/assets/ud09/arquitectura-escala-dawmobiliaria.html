@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arquitectura a escala de DAWmobiliaria</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.12);
+    --rose: #e11d48;
+    --rose-soft: rgba(225, 29, 72, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+    --rose: #fb7185;
+    --rose-soft: rgba(251, 113, 133, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 15px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .diag-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 12px 8px;
+  }
+  svg.arch { width: 100%; height: auto; display: block; }
+
+  .nd { cursor: pointer; }
+  .nd-box {
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1.6;
+    transition: stroke 240ms var(--ease), fill 240ms var(--ease), stroke-width 240ms var(--ease);
+  }
+  .nd.done .nd-box { stroke: var(--ok); fill: var(--ok-soft); }
+  .nd.active[data-tone="accent"] .nd-box { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 2.3; }
+  .nd.active[data-tone="warn"] .nd-box { stroke: var(--warn); fill: var(--warn-soft); stroke-width: 2.3; }
+  .nd.active[data-tone="rose"] .nd-box { stroke: var(--rose); fill: var(--rose-soft); stroke-width: 2.3; }
+  .nd.active[data-tone="purple"] .nd-box { stroke: var(--purple); fill: var(--purple-soft); stroke-width: 2.3; }
+  .nd.active[data-tone="ok"] .nd-box { stroke: var(--ok); fill: var(--ok-soft); stroke-width: 2.3; }
+
+  .nd-k { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; font-weight: 700; fill: var(--muted); }
+  .nd-t { font-size: 12px; font-weight: 700; fill: var(--fg); }
+  .nd-s { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.8px; fill: var(--muted); }
+  .lnk { stroke: var(--border); stroke-width: 2; fill: none; transition: stroke 240ms var(--ease); }
+  .lnk.done { stroke: var(--ok); }
+  .dot { fill: var(--accent); transition: cx 360ms var(--ease), fill 240ms var(--ease); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--pill-bg);
+  }
+  .panel-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  pre.code {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.3px;
+    line-height: 1.52;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cls { color: #fbbf24; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .kv-list {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .kv {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .kv-k { font-weight: 650; color: var(--muted); white-space: nowrap; }
+  .kv-v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.3px; color: var(--fg); text-align: right; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">FIG. 9.1</span>
+        <span class="fig-title">DAWmobiliaria en producción: del DNS a la replicación de datos</span>
+      </div>
+      <div class="controls" role="group" aria-label="Capas de escalado en producción">
+        <button class="btn play" id="playBtn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. DNS + CDN</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. LB + Rate Limit</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. App Stateless</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Redis + Colas</button>
+        <button class="btn step-btn" data-step="4" type="button" aria-pressed="false">5. Primary / Réplicas</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="diag-card">
+        <svg class="arch" viewBox="0 0 920 142" role="img" aria-label="Arquitectura a escala de cinco capas para DAWmobiliaria">
+          <line id="l0" class="lnk" x1="172" y1="64" x2="198" y2="64"></line>
+          <polygon id="h0" points="200,64 192,59 192,69" fill="var(--border)"></polygon>
+          <line id="l1" class="lnk" x1="354" y1="64" x2="380" y2="64"></line>
+          <polygon id="h1" points="382,64 374,59 374,69" fill="var(--border)"></polygon>
+          <line id="l2" class="lnk" x1="536" y1="64" x2="562" y2="64"></line>
+          <polygon id="h2" points="564,64 556,59 556,69" fill="var(--border)"></polygon>
+          <line id="l3" class="lnk" x1="718" y1="64" x2="744" y2="64"></line>
+          <polygon id="h3" points="746,64 738,59 738,69" fill="var(--border)"></polygon>
+
+          <g class="nd active" data-step="0" data-tone="accent">
+            <rect class="nd-box" x="14" y="20" width="158" height="88" rx="10"></rect>
+            <text class="nd-k" x="26" y="39">CAPA 1 · BORDE</text>
+            <text class="nd-t" x="26" y="59">DNS + CDN</text>
+            <text class="nd-s" x="26" y="77">dawmobiliaria.es</text>
+            <text class="nd-s" x="26" y="92">Fotos y JS en edge</text>
+          </g>
+
+          <g class="nd" data-step="1" data-tone="warn">
+            <rect class="nd-box" x="202" y="20" width="152" height="88" rx="10"></rect>
+            <text class="nd-k" x="214" y="39">CAPA 2 · TRÁFICO</text>
+            <text class="nd-t" x="214" y="59">Load Balancer</text>
+            <text class="nd-s" x="214" y="77">TLS · Round-Robin</text>
+            <text class="nd-s" x="214" y="92">Rate Limit 60/min</text>
+          </g>
+
+          <g class="nd" data-step="2" data-tone="rose">
+            <rect class="nd-box" x="384" y="20" width="152" height="88" rx="10"></rect>
+            <text class="nd-k" x="396" y="39">CAPA 3 · CÓMPUTO</text>
+            <text class="nd-t" x="396" y="59">Nodos Laravel</text>
+            <text class="nd-s" x="396" y="77">App #1 · #2 · #3</text>
+            <text class="nd-s" x="396" y="92">100 % stateless</text>
+          </g>
+
+          <g class="nd" data-step="3" data-tone="purple">
+            <rect class="nd-box" x="566" y="20" width="152" height="88" rx="10"></rect>
+            <text class="nd-k" x="578" y="39">CAPA 4 · VELOCIDAD</text>
+            <text class="nd-t" x="578" y="59">Redis + Colas</text>
+            <text class="nd-s" x="578" y="77">Cache-Aside (TTL)</text>
+            <text class="nd-s" x="578" y="92">Jobs Horizon async</text>
+          </g>
+
+          <g class="nd" data-step="4" data-tone="ok">
+            <rect class="nd-box" x="748" y="20" width="158" height="88" rx="10"></rect>
+            <text class="nd-k" x="760" y="39">CAPA 5 · DATOS</text>
+            <text class="nd-t" x="760" y="59">BD + Réplicas</text>
+            <text class="nd-s" x="760" y="77">Write → Primary</text>
+            <text class="nd-s" x="760" y="92">Read → Réplicas/BI</text>
+          </g>
+
+          <circle id="dot" class="dot" cx="93" cy="126" r="5"></circle>
+        </svg>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Configuración / Código en Laravel 13</span>
+            <span class="pill" id="filePill"></span>
+          </div>
+          <pre class="code" id="codeBox"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Impacto en rendimiento y disponibilidad</span>
+            <span class="pill" id="tagPill"></span>
+          </div>
+          <div class="kv-list" id="kvBox"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="caption"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STEPS = [
+    {
+      dotX: 93, dotColor: 'var(--accent)',
+      file: 'DNS + CDN (Borde)',
+      tag: 'Conceptos #1 y #3',
+      code: `<span class="cm"># 1. Resolución DNS (TTL + GeoDNS / Anycast)</span>
+dawmobiliaria.es.      300 IN A     203.0.113.10
+cdn.dawmobiliaria.es.  300 IN CNAME edge.cdn.net.
+
+<span class="cm">// 2. Fotos de inmuebles servidas desde CDN</span>
+<span class="cls">Storage</span>::<span class="fn">disk</span>(<span class="str">'s3'</span>)-><span class="fn">url</span>(<span class="str">'inmuebles/42/salon.webp'</span>);
+<span class="cm">// → https://cdn.dawmobiliaria.es/inmuebles/42/salon.webp</span>`,
+      kvs: [
+        ['DNS', 'Traduce dominio a IP del nodo más cercano'],
+        ['CDN', 'Sirve imágenes WebP y assets JS/CSS en edge'],
+        ['Ahorro en origen', 'Hasta 70-85 % menos tráfico en PHP/Nginx'],
+        ['Cabecera clave', 'Cache-Control: public, max-age=31536000']
+      ],
+      caption: '<strong>Capa 1 · DNS y CDN:</strong> el cliente resuelve el dominio por DNS y descarga fotos, CSS y JS desde el nodo CDN geográficamente más cercano sin molestar nunca a los servidores Laravel.'
+    },
+    {
+      dotX: 278, dotColor: 'var(--warn)',
+      file: 'AppServiceProvider.php',
+      tag: 'Conceptos #2 y #5',
+      code: `<span class="cm">// Limitación de peticiones por usuario o IP</span>
+<span class="cls">RateLimiter</span>::<span class="fn">for</span>(<span class="str">'api'</span>, <span class="kw">function</span> (<span class="cls">Request</span> $req) {
+    <span class="kw">return</span> <span class="cls">Limit</span>::<span class="fn">perMinute</span>(60)-><span class="fn">by</span>(
+        $req-><span class="fn">user</span>()?->id ?: $req-><span class="fn">ip</span>()
+    );
+});
+
+<span class="cm">// Balanceador Nginx / HAProxy → /up (healthcheck)</span>
+<span class="cm">// Si un nodo falla, se retira del pool automáticamente</span>`,
+      kvs: [
+        ['Load Balancer', 'Reparte tráfico entre N nodos + TLS'],
+        ['Healthcheck', 'GET /up nativo de Laravel 13 (200 OK)'],
+        ['Rate Limiting', 'Responde 429 Too Many Requests ante abuso'],
+        ['Algoritmo', 'Round-Robin o Least Connections']
+      ],
+      caption: '<strong>Capa 2 · Balanceo de carga y Rate Limiting:</strong> el balanceador distribuye peticiones entre servidores sanos y el <em>rate limiter</em> frena <em>scraping</em> abusivo o ataques de fuerza bruta devolviendo <code>429</code>.'
+    },
+    {
+      dotX: 460, dotColor: 'var(--rose)',
+      file: '.env (Nodos Stateless)',
+      tag: 'Conceptos #6 y #18',
+      code: `<span class="cm"># Ningún nodo guarda estado local en disco</span>
+<span class="cls">SESSION_DRIVER</span>=<span class="str">redis</span>
+<span class="cls">CACHE_STORE</span>=<span class="str">redis</span>
+<span class="cls">QUEUE_CONNECTION</span>=<span class="str">redis</span>
+<span class="cls">FILESYSTEM_DISK</span>=<span class="str">s3</span>
+
+<span class="cm"># Permite escalar de 1 a N contenedores idénticos</span>
+<span class="cm"># sin sesiones perdidas ni ficheros huérfanos</span>`,
+      kvs: [
+        ['Escalado horizontal', 'Añadir más nodos en vez de un servidor gigante'],
+        ['Requisito', 'App 100 % stateless (sesiones/archivos fuera)'],
+        ['Arquitectura', 'Monolito modular primero; microservicios si urge'],
+        ['Zero-downtime', 'Despliegue rolling verificando /up']
+      ],
+      caption: '<strong>Capa 3 · Escalado horizontal <em>stateless</em>:</strong> al externalizar sesiones, caché, colas y fotos (Redis + S3), cualquier nodo Laravel puede atender cualquier petición y escalar automáticamente en picos de demanda.'
+    },
+    {
+      dotX: 642, dotColor: 'var(--purple)',
+      file: 'Cache-Aside + Queue Job',
+      tag: 'Conceptos #4 y #16',
+      code: `<span class="cm">// 1. Cache-Aside en portada (TTL 5 min)</span>
+$top = <span class="cls">Cache</span>::<span class="fn">remember</span>(<span class="str">'inmuebles:top:alicante'</span>, 300, fn () =>
+    <span class="cls">Inmueble</span>::<span class="fn">with</span>(<span class="str">'ciudad'</span>)-><span class="fn">latest</span>()-><span class="fn">take</span>(12)-><span class="fn">get</span>()
+);
+
+<span class="cm">// 2. Trabajo lento en segundo plano (Queue)</span>
+<span class="cls">SincronizarCatastroJob</span>::<span class="fn">dispatch</span>($inmueble->id);`,
+      kvs: [
+        ['Caché (Redis)', 'Lecturas en < 2 ms evitando consultas repetidas'],
+        ['Invalidación', 'Cache::forget() al editar o borrar un inmueble'],
+        ['Cola de mensajes', 'Desacopla envío de mails y llamadas al Catastro'],
+        ['Monitorización', 'Laravel Horizon controla workers y reintentos']
+      ],
+      caption: '<strong>Capa 4 · Caché y Colas de mensajes:</strong> Redis absorbe lecturas repetidas en milisegundos y las colas sacan tareas lentas (correos, Catastro, generación de PDFs) fuera del ciclo HTTP del usuario.'
+    },
+    {
+      dotX: 827, dotColor: 'var(--ok)',
+      file: 'config/database.php',
+      tag: 'Conceptos #8, #9 y #10',
+      code: `<span class="str">'pgsql'</span> => [
+    <span class="str">'read'</span>  => [<span class="str">'host'</span> => [<span class="str">'10.0.1.21'</span>, <span class="str">'10.0.1.22'</span>]],
+    <span class="str">'write'</span> => [<span class="str">'host'</span> => [<span class="str">'10.0.1.10'</span>]],
+    <span class="str">'sticky'</span> => <span class="kw">true</span>, <span class="cm">// Lee del primary tras escribir</span>
+    <span class="str">'driver'</span> => <span class="str">'pgsql'</span>,
+    <span class="str">'database'</span> => <span class="fn">env</span>(<span class="str">'DB_DATABASE'</span>),
+],`,
+      kvs: [
+        ['Primary (Write)', 'Transacciones ACID + lockForUpdate() en ofertas'],
+        ['Read Replicas', 'Absorben listados y consultas analíticas BI'],
+        ['sticky => true', 'Evita leer datos desactualizados tras un POST'],
+        ['Índices B-Tree', 'Aceleran WHERE ciudad_id y ordenaciones']
+      ],
+      caption: '<strong>Capa 5 · Base de datos con replicación y ACID:</strong> Laravel enruta automáticamente <code>INSERT/UPDATE/DELETE</code> al nodo <em>Primary</em> y los <code>SELECT</code> a las réplicas de lectura, activando <code>sticky => true</code> para evitar inconsistencias en la misma petición.'
+    }
+  ];
+
+  let idx = 0, timer = null;
+  const nds = Array.from(document.querySelectorAll('.nd'));
+  const btns = Array.from(document.querySelectorAll('.step-btn'));
+  const playBtn = document.getElementById('playBtn');
+  const dot = document.getElementById('dot');
+  const lnks = [0,1,2,3].map(i => document.getElementById('l' + i));
+  const hds = [0,1,2,3].map(i => document.getElementById('h' + i));
+
+  function render(i) {
+    idx = i;
+    const s = STEPS[i];
+    nds.forEach((n, k) => {
+      n.classList.toggle('active', k === i);
+      n.classList.toggle('done', k < i);
+    });
+    btns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    lnks.forEach((l, k) => {
+      l.classList.toggle('done', k < i);
+      hds[k].setAttribute('fill', k < i ? 'var(--ok)' : 'var(--border)');
+    });
+    dot.setAttribute('cx', s.dotX);
+    dot.style.fill = s.dotColor;
+    document.getElementById('filePill').textContent = s.file;
+    document.getElementById('tagPill').textContent = s.tag;
+    document.getElementById('codeBox').innerHTML = s.code;
+    document.getElementById('kvBox').innerHTML = s.kvs.map(([k, v]) =>
+      `<div class="kv"><span class="kv-k">${k}</span><span class="kv-v">${v}</span></div>`
+    ).join('');
+    document.getElementById('caption').innerHTML = s.caption;
+    notifyHeight();
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = '▶ Play';
+  }
+  function startPlay() {
+    if (timer) { stopPlay(); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { render((idx + 1) % STEPS.length); return; }
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = '⏸ Pausa';
+    render(0);
+    timer = setInterval(() => {
+      if (idx >= STEPS.length - 1) { stopPlay(); return; }
+      render(idx + 1);
+    }, 2000);
+  }
+
+  btns.forEach(b => b.addEventListener('click', () => { stopPlay(); render(Number(b.dataset.step)); }));
+  nds.forEach(n => n.addEventListener('click', () => { stopPlay(); render(Number(n.dataset.step)); }));
+  playBtn.addEventListener('click', startPlay);
+
+  function notifyHeight() {
+    window.parent.postMessage({ type: 'anatomy-resize', id: 'ud09-escala', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'anatomy-theme') {
+      document.body.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      notifyHeight();
+    }
+  });
+  new ResizeObserver(notifyHeight).observe(document.body);
+  render(0);
+})();
+</script>
+</body>
+</html>
