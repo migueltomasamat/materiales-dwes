@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Diagrama UML interactivo: Herencia, Interfaces y Enums en ProyectoNetflix</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 16px 18px;
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .uml-canvas {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 4px 6px 0;
+  }
+  .legend strong { color: var(--fg); }
+
+  svg { width: 100%; height: auto; display: block; }
+  .uml-box { cursor: pointer; transition: opacity 240ms var(--ease); }
+  .uml-box.dim { opacity: 0.42; }
+  .uml-rect { fill: var(--surface); stroke: var(--border); stroke-width: 1.6; transition: stroke 220ms var(--ease), fill 220ms var(--ease); }
+  .uml-box.hl .uml-rect { stroke: var(--accent); stroke-width: 2.2; fill: var(--accent-soft); }
+  .uml-box.hl-purple .uml-rect { stroke: var(--purple); stroke-width: 2.2; fill: var(--purple-soft); }
+  .uml-box.hl-warn .uml-rect { stroke: var(--warn); stroke-width: 2.2; fill: var(--warn-soft); }
+  .uml-head { fill: var(--pill-bg); }
+  .uml-div { stroke: var(--border); stroke-width: 1; }
+  .uml-title { fill: var(--fg); font-size: 12px; font-weight: 800; text-anchor: middle; }
+  .uml-stereo { fill: var(--purple); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; font-weight: 700; text-anchor: middle; }
+  .uml-mem { fill: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.2px; }
+  .uml-rel { fill: none; stroke: var(--muted); stroke-width: 1.6; transition: stroke 220ms var(--ease), opacity 220ms var(--ease); }
+  .uml-rel.on { stroke: var(--accent); stroke-width: 2.3; opacity: 1; }
+  .uml-rel.on-purple { stroke: var(--purple); stroke-width: 2.3; opacity: 1; }
+  .uml-rel.on-warn { stroke: var(--warn); stroke-width: 2.3; opacity: 1; }
+  .uml-rel.dim { opacity: 0.25; }
+
+  .side-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 13px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: none;
+    letter-spacing: 0;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .badge.purple { background: var(--purple-soft); color: var(--purple); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .code-box {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.58;
+    padding: 13px 14px;
+    white-space: pre;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .var { color: #fde68a; }
+  .str { color: #86efac; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 840px) {
+    .stage { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 4.1 · UD4</span>
+        <span class="fig-title">Modelo UML de <em>ProyectoNetflix</em>: Encapsulación, Herencia, Interfaces y Enums</span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. Clase base</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Herencia</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. Interfaz</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Enums</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="uml-canvas">
+        <svg viewBox="0 0 560 358" aria-label="Diagrama UML de clases ProyectoNetflix">
+          <defs>
+            <marker id="tri-open" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+              <path d="M 1 1 L 11 6 L 1 11 z" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6" />
+            </marker>
+            <marker id="tri-iface" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+              <path d="M 1 1 L 11 6 L 1 11 z" fill="var(--card)" stroke="var(--purple)" stroke-width="1.6" />
+            </marker>
+            <marker id="arr-enum" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warn)" />
+            </marker>
+          </defs>
+
+          <!-- Relations -->
+          <!-- Pelicula extends Content -->
+          <path id="rel-ext-p" class="uml-rel" d="M 135 164 L 135 140 L 185 140 L 185 122" marker-end="url(#tri-open)" />
+          <!-- Videojuego extends Content -->
+          <path id="rel-ext-v" class="uml-rel" d="M 429 164 L 429 140 L 255 140 L 255 122" marker-end="url(#tri-open)" />
+          <!-- Pelicula implements JsonSerializable -->
+          <path id="rel-imp" class="uml-rel" stroke-dasharray="5 4" d="M 258 196 L 284 196 L 284 128 L 344 128 L 344 68 L 365 68" marker-end="url(#tri-iface)" />
+          <!-- Pelicula uses MovieClassification -->
+          <path id="rel-enum-m" class="uml-rel" stroke-dasharray="4 3" d="M 110 282 L 110 322 L 146 322" marker-end="url(#arr-enum)" />
+          <!-- Videojuego uses PlatformType -->
+          <path id="rel-enum-p" class="uml-rel" stroke-dasharray="4 3" d="M 440 262 L 440 322 L 414 322" marker-end="url(#arr-enum)" />
+
+          <!-- Content (parent class) -->
+          <g class="uml-box" id="box-content" data-jump="0">
+            <rect x="115" y="10" width="210" height="110" rx="8" class="uml-rect" />
+            <rect x="116" y="11" width="208" height="26" rx="7" class="uml-head" />
+            <text x="220" y="28" class="uml-title">Content</text>
+            <line x1="115" y1="37" x2="325" y2="37" class="uml-div" />
+            <text x="125" y="53" class="uml-mem"># uuid: string</text>
+            <text x="125" y="68" class="uml-mem"># name: string</text>
+            <line x1="115" y1="76" x2="325" y2="76" class="uml-div" />
+            <text x="125" y="92" class="uml-mem">+ __construct(uuid: string)</text>
+            <text x="125" y="107" class="uml-mem">+ setName(name): self</text>
+          </g>
+
+          <!-- JsonSerializable (interface) -->
+          <g class="uml-box" id="box-iface" data-jump="2">
+            <rect x="368" y="14" width="182" height="76" rx="8" class="uml-rect" />
+            <rect x="369" y="15" width="180" height="34" rx="7" class="uml-head" />
+            <text x="459" y="29" class="uml-stereo">&lt;&lt;interface&gt;&gt;</text>
+            <text x="459" y="43" class="uml-title">\JsonSerializable</text>
+            <line x1="368" y1="49" x2="550" y2="49" class="uml-div" />
+            <text x="378" y="72" class="uml-mem">+ jsonSerialize(): mixed</text>
+          </g>
+
+          <!-- Pelicula (child) -->
+          <g class="uml-box" id="box-pelicula" data-jump="1">
+            <rect x="12" y="162" width="246" height="116" rx="8" class="uml-rect" />
+            <rect x="13" y="163" width="244" height="26" rx="7" class="uml-head" />
+            <text x="135" y="180" class="uml-title">Pelicula</text>
+            <line x1="12" y1="189" x2="258" y2="189" class="uml-div" />
+            <text x="22" y="205" class="uml-mem">- length: int</text>
+            <text x="22" y="219" class="uml-mem">- synopsis: string</text>
+            <text x="22" y="233" class="uml-mem">- classification: MovieClassification</text>
+            <line x1="12" y1="242" x2="258" y2="242" class="uml-div" />
+            <text x="22" y="257" class="uml-mem">+ setLength(int): self</text>
+            <text x="22" y="271" class="uml-mem">+ jsonSerialize(): array</text>
+          </g>
+
+          <!-- Videojuego (child) -->
+          <g class="uml-box" id="box-juego" data-jump="1">
+            <rect x="310" y="162" width="238" height="96" rx="8" class="uml-rect" />
+            <rect x="311" y="163" width="236" height="26" rx="7" class="uml-head" />
+            <text x="429" y="180" class="uml-title">Videojuego</text>
+            <line x1="310" y1="189" x2="548" y2="189" class="uml-div" />
+            <text x="320" y="205" class="uml-mem">- platform: PlatformType</text>
+            <text x="320" y="220" class="uml-mem">- players: int</text>
+            <line x1="310" y1="229" x2="548" y2="229" class="uml-div" />
+            <text x="320" y="246" class="uml-mem">+ __construct(PlatformType, int)</text>
+          </g>
+
+          <!-- Enums bar at bottom -->
+          <g class="uml-box" id="box-enum" data-jump="3">
+            <rect x="148" y="300" width="264" height="46" rx="8" class="uml-rect" />
+            <text x="280" y="316" class="uml-stereo">&lt;&lt;enum&gt;&gt; PHP 8.6</text>
+            <text x="280" y="334" class="uml-mem" text-anchor="middle">MovieClassification · PlatformType</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <span><strong>+</strong> public</span>
+          <span><strong>#</strong> protected (heredable)</span>
+          <span><strong>-</strong> private</span>
+          <span><strong>△</strong> extends</span>
+          <span><strong>┄△</strong> implements</span>
+        </div>
+      </div>
+
+      <div class="side-panel">
+        <div class="panel-head">
+          <span id="code-file">app/Class/Content.php</span>
+          <span class="badge" id="code-badge">Encapsulación</span>
+        </div>
+        <div class="code-box" id="code-box"></div>
+      </div>
+    </div>
+
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+  let step = 0;
+  let playing = false;
+  let timer = null;
+
+  const el = (id) => document.getElementById(id);
+  const playBtn = el("play-btn");
+  const resetBtn = el("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+
+  const STEPS = [
+    {
+      file: "app/Class/Content.php",
+      badge: "Encapsulación + Chaining",
+      badgeCls: "",
+      hlBoxes: { "box-content": "hl" },
+      hlRels: {},
+      code: `<span class="kw">class</span> Content\n{\n  <span class="kw">protected string</span> <span class="var">$uuid</span>;\n  <span class="kw">protected string</span> <span class="var">$name</span>;\n\n  <span class="kw">public function</span> __construct(<span class="kw">string</span> <span class="var">$uuid</span>)\n  {\n    <span class="var">$this</span>-&gt;uuid = <span class="var">$uuid</span>;\n  }\n\n  <span class="kw">public function</span> setName(<span class="kw">string</span> <span class="var">$name</span>): <span class="kw">self</span>\n  {\n    <span class="var">$this</span>-&gt;name = <span class="var">$name</span>;\n    <span class="kw">return</span> <span class="var">$this</span>; <span class="cm">// method chaining</span>\n  }\n}`,
+      note: `<strong>Paso 1 · Clase base y encapsulación:</strong> <code>Content</code> declara <code>$uuid</code> y <code>$name</code> como <code>protected</code> (<code>#</code> en UML) para que las clases hijas puedan leerlas sin exponerlas públicamente. Sus <em>setters</em> devuelven <code>$this</code> para permitir encadenar llamadas.`
+    },
+    {
+      file: "app/Class/Pelicula.php y Videojuego.php",
+      badge: "Herencia simple (extends)",
+      badgeCls: "",
+      hlBoxes: { "box-content": "hl", "box-pelicula": "hl", "box-juego": "hl" },
+      hlRels: { "rel-ext-p": "on", "rel-ext-v": "on" },
+      code: `<span class="kw">class</span> Videojuego <span class="kw">extends</span> Content\n{\n  <span class="kw">public function</span> __construct(\n    <span class="kw">private</span> PlatformType <span class="var">$platform</span>,\n    <span class="kw">private int</span> <span class="var">$players</span>,\n  ) {\n    <span class="kw">parent</span>::__construct(Uuid::uuid4());\n  }\n}\n\n<span class="cm">// Instancia válida como Content y Videojuego:</span>\n<span class="var">$j</span> = <span class="kw">new</span> Videojuego(PlatformType::PS5, 2);\n<span class="var">$j</span> <span class="kw">instanceof</span> Content; <span class="cm">// true</span>`,
+      note: `<strong>Paso 2 · Herencia (<code>extends</code>):</strong> tanto <code>Pelicula</code> como <code>Videojuego</code> heredan de <code>Content</code> e invocan <code>parent::__construct()</code> para inicializar el UUID común. Con PHP 8.x podemos promocionar sus propiedades directamente en el constructor.`
+    },
+    {
+      file: "app/Class/Pelicula.php (implements)",
+      badge: "Contrato de interfaz",
+      badgeCls: "purple",
+      hlBoxes: { "box-pelicula": "hl-purple", "box-iface": "hl-purple" },
+      hlRels: { "rel-imp": "on-purple" },
+      code: `<span class="kw">class</span> Pelicula <span class="kw">extends</span> Content\n  <span class="kw">implements</span> \\JsonSerializable\n{\n  <span class="kw">public function</span> jsonSerialize(): <span class="kw">array</span>\n  {\n    <span class="kw">return</span> [\n      <span class="str">'uuid'</span>     =&gt; <span class="var">$this</span>-&gt;uuid,\n      <span class="str">'name'</span>     =&gt; <span class="var">$this</span>-&gt;name,\n      <span class="str">'length'</span>   =&gt; <span class="var">$this</span>-&gt;length,\n      <span class="str">'synopsis'</span> =&gt; <span class="var">$this</span>-&gt;synopsis,\n    ];\n  }\n}\n<span class="cm">// Ahora json_encode($pelicula) funciona solo</span>`,
+      note: `<strong>Paso 3 · Interfaces (<code>implements</code>):</strong> una clase solo puede heredar de una clase padre, pero puede implementar múltiples interfaces. Al cumplir <code>\\JsonSerializable</code>, PHP sabe automáticamente cómo convertir <code>Pelicula</code> o <code>User</code> a JSON en la API REST.`
+    },
+    {
+      file: "app/Enums/MovieClassification.php",
+      badge: "Enumeraciones PHP 8.6",
+      badgeCls: "warn",
+      hlBoxes: { "box-pelicula": "hl-warn", "box-juego": "hl-warn", "box-enum": "hl-warn" },
+      hlRels: { "rel-enum-m": "on-warn", "rel-enum-p": "on-warn" },
+      code: `<span class="kw">enum</span> MovieClassification: <span class="kw">string</span>\n{\n  <span class="kw">case</span> G     = <span class="str">'TP'</span>;\n  <span class="kw">case</span> PG    = <span class="str">'+7'</span>;\n  <span class="kw">case</span> PG_13 = <span class="str">'+12'</span>;\n  <span class="kw">case</span> R     = <span class="str">'+16'</span>;\n  <span class="kw">case</span> NC_17 = <span class="str">'+18'</span>;\n}\n\n<span class="var">$peli</span>-&gt;setClassification(\n  MovieClassification::PG_13\n); <span class="cm">// imposible pasar valores inválidos</span>`,
+      note: `<strong>Paso 4 · Enumeraciones (<code>enum</code>):</strong> acotan en tiempo de compilación los valores válidos de una propiedad (como <code>MovieClassification</code> o <code>PlatformType::PS5</code>). Los <em>Backed Enums</em> (<code>: string</code>) añaden un valor escalar para guardar en BD o mostrar en vistas.`
+    }
+  ];
+
+  const ALL_BOXES = ["box-content", "box-iface", "box-pelicula", "box-juego", "box-enum"];
+  const ALL_RELS = ["rel-ext-p", "rel-ext-v", "rel-imp", "rel-enum-m", "rel-enum-p"];
+
+  function render() {
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === step)));
+    const s = STEPS[step];
+
+    ALL_BOXES.forEach((id) => {
+      const cls = s.hlBoxes[id] ? `uml-box ${s.hlBoxes[id]}` : "uml-box dim";
+      el(id).setAttribute("class", cls);
+    });
+    ALL_RELS.forEach((id) => {
+      const cls = s.hlRels[id] ? `uml-rel ${s.hlRels[id]}` : "uml-rel dim";
+      el(id).setAttribute("class", cls);
+    });
+
+    el("code-file").textContent = s.file;
+    el("code-badge").textContent = s.badge;
+    el("code-badge").className = "badge " + s.badgeCls;
+    el("code-box").innerHTML = s.code;
+    el("footer-note").innerHTML = s.note;
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+  function playFrom(idx) {
+    if (idx > 3) { stopPlay(); return; }
+    step = idx;
+    render();
+    timer = setTimeout(() => playFrom(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); step = 0; render(); });
+  stepBtns.forEach((b) => b.addEventListener("click", () => { stopPlay(); step = parseInt(b.dataset.step, 10); render(); }));
+  document.querySelectorAll("[data-jump]").forEach((g) => {
+    g.addEventListener("click", () => { stopPlay(); step = parseInt(g.dataset.jump, 10); render(); });
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(el("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "uml-herencia-netflix", height: h }, "*");
+  }
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(el("app-root"));
+  }
+  window.addEventListener("load", () => { render(); syncParent(); });
+})();
+</script>
+</body>
+</html>

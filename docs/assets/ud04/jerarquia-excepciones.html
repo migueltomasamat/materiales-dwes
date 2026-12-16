@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Jerarquía Throwable y flujo try / catch / finally en PHP 8.6</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.11);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.16);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 1.05fr 1.05fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 13px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .badge.danger { background: var(--danger-soft); color: var(--danger); }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.purple { background: var(--purple-soft); color: var(--purple); }
+
+  .tree-wrap { padding: 12px; flex: 1; display: flex; align-items: center; justify-content: center; }
+  svg { width: 100%; height: auto; display: block; }
+  .tnode rect { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; transition: stroke 220ms var(--ease), fill 220ms var(--ease), opacity 220ms var(--ease); }
+  .tnode.dim { opacity: 0.38; }
+  .tnode.hl-purple rect { stroke: var(--purple); fill: var(--purple-soft); stroke-width: 2; }
+  .tnode.hl-danger rect { stroke: var(--danger); fill: var(--danger-soft); stroke-width: 2; }
+  .tnode.hl-accent rect { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 2; }
+  .tnode.hl-ok rect { stroke: var(--ok); fill: var(--ok-soft); stroke-width: 2; }
+  .tnode text { fill: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.8px; font-weight: 700; text-anchor: middle; }
+  .tnode .sub { fill: var(--muted); font-family: inherit; font-size: 9.2px; font-weight: 600; }
+  .tline { stroke: var(--border); stroke-width: 1.5; fill: none; }
+
+  .code-box {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    padding: 12px 14px;
+    white-space: pre;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .cl { display: block; padding: 1px 6px; margin: 0 -6px; border-radius: 4px; }
+  .cl.red { background: rgba(248, 113, 113, 0.22); border-left: 3px solid #f87171; padding-left: 8px; }
+  .cl.blue { background: rgba(96, 165, 250, 0.22); border-left: 3px solid #60a5fa; padding-left: 8px; }
+  .cl.green { background: rgba(52, 211, 153, 0.22); border-left: 3px solid #34d399; padding-left: 8px; }
+  .cl.purple { background: rgba(167, 139, 250, 0.24); border-left: 3px solid #a78bfa; padding-left: 8px; }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .var { color: #fde68a; }
+  .str { color: #86efac; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 820px) {
+    .stage { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 4.3 · UD4</span>
+        <span class="fig-title">Jerarquía <code>Throwable</code> y propagación <code>try / catch / finally</code></span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. throw</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. catch (orden)</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. finally</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Throwable</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="panel">
+        <div class="panel-head">
+          <span>Árbol de herencia PHP 8.6</span>
+          <span class="badge purple" id="tree-badge">Throwable</span>
+        </div>
+        <div class="tree-wrap">
+          <svg viewBox="0 0 430 236" aria-label="Jerarquía Throwable Error Exception">
+            <!-- Connectors -->
+            <path class="tline" d="M 215 44 L 215 62 L 100 62 L 100 76" />
+            <path class="tline" d="M 215 62 L 325 62 L 325 76" />
+            <path class="tline" d="M 100 118 L 100 144" />
+            <path class="tline" d="M 325 118 L 325 132 L 245 132 L 245 144" />
+            <path class="tline" d="M 325 132 L 368 132 L 368 144" />
+            <path class="tline" d="M 368 184 L 368 196" />
+
+            <!-- Root: Throwable -->
+            <g class="tnode" id="n-throwable">
+              <rect x="135" y="6" width="160" height="38" rx="8" />
+              <text x="215" y="23">&lt;&lt;interface&gt;&gt; Throwable</text>
+              <text x="215" y="36" class="sub">Captura errores y excepciones</text>
+            </g>
+
+            <!-- Error branch -->
+            <g class="tnode" id="n-error">
+              <rect x="20" y="76" width="160" height="42" rx="8" />
+              <text x="100" y="94">Error</text>
+              <text x="100" y="108" class="sub">Fallos internos del motor</text>
+            </g>
+            <g class="tnode" id="n-typeerr">
+              <rect x="20" y="144" width="160" height="40" rx="8" />
+              <text x="100" y="161">TypeError · ValueError</text>
+              <text x="100" y="175" class="sub">DivisionByZeroError...</text>
+            </g>
+
+            <!-- Exception branch -->
+            <g class="tnode" id="n-exc">
+              <rect x="245" y="76" width="160" height="42" rx="8" />
+              <text x="325" y="94">Exception</text>
+              <text x="325" y="108" class="sub">Excepciones de aplicación</text>
+            </g>
+            <g class="tnode" id="n-spl">
+              <rect x="192" y="144" width="110" height="40" rx="8" />
+              <text x="247" y="161">SPL</text>
+              <text x="247" y="175" class="sub">Logic / Runtime</text>
+            </g>
+            <g class="tnode" id="n-custom">
+              <rect x="312" y="144" width="112" height="40" rx="8" />
+              <text x="368" y="161">AppException</text>
+              <text x="368" y="175" class="sub">Propia (negocio)</text>
+            </g>
+            <g class="tnode" id="n-sub">
+              <rect x="312" y="196" width="112" height="34" rx="8" />
+              <text x="368" y="217">DatosInvalidos</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Flujo de ejecución</span>
+          <span class="badge danger" id="code-badge">1. Lanzamiento</span>
+        </div>
+        <div class="code-box" id="code-box"></div>
+      </div>
+    </div>
+
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+  let step = 0;
+  let playing = false;
+  let timer = null;
+
+  const el = (id) => document.getElementById(id);
+  const playBtn = el("play-btn");
+  const resetBtn = el("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+  const ALL_NODES = ["n-throwable", "n-error", "n-typeerr", "n-exc", "n-spl", "n-custom", "n-sub"];
+
+  const STEPS = [
+    {
+      treeBadge: "DatosInvalidosException",
+      codeBadge: "1. throw interrumpe try",
+      badgeCls: "danger",
+      nodes: { "n-sub": "hl-danger", "n-custom": "hl-danger" },
+      lines: [
+        [0, `<span class="kw">try</span> {`],
+        [1, `  <span class="kw">if</span> (<span class="var">$duracion</span> &lt;= 0) {`],
+        [2, `    <span class="kw">throw new</span> DatosInvalidosException(<span class="str">'Duración inválida'</span>);`, "red"],
+        [3, `  }`],
+        [4, `  guardarPelicula(<span class="var">$duracion</span>); <span class="cm">// NO se ejecuta</span>`],
+        [5, `} <span class="kw">catch</span> (DatosInvalidosException <span class="var">$e</span>) {`],
+        [6, `  <span class="kw">echo</span> <span class="var">$e</span>-&gt;getMessage();`],
+        [7, `} <span class="kw">catch</span> (\\Exception <span class="var">$e</span>) {`],
+        [8, `  <span class="kw">echo</span> <span class="str">'Error general'</span>;`],
+        [9, `} <span class="kw">finally</span> {`],
+        [10, `  cerrarFichero(<span class="var">$handle</span>);`],
+        [11, `}`]
+      ],
+      note: `<strong>Paso 1 · Lanzamiento (<code>throw</code>):</strong> en cuanto se lanza <code>DatosInvalidosException</code>, PHP abandona inmediatamente el resto del bloque <code>try</code> (<code>guardarPelicula()</code> no llega a ejecutarse).`
+    },
+    {
+      treeBadge: "Específica → General",
+      codeBadge: "2. Primer catch compatible",
+      badgeCls: "accent",
+      nodes: { "n-sub": "hl-accent", "n-exc": "hl-accent" },
+      lines: [
+        [0, `<span class="kw">try</span> { ...`],
+        [5, `} <span class="kw">catch</span> (DatosInvalidosException <span class="var">$e</span>) {`, "blue"],
+        [6, `  <span class="kw">echo</span> <span class="var">$e</span>-&gt;getMessage(); <span class="cm">// ✓ Entra aquí</span>`, "blue"],
+        [7, `} <span class="kw">catch</span> (\\Exception <span class="var">$e</span>) {`],
+        [8, `  <span class="cm">// Si este catch fuera primero,</span>`],
+        [8, `  <span class="cm">// eclipsaría a DatosInvalidosException</span>`],
+        [9, `} <span class="kw">finally</span> { ... }`]
+      ],
+      note: `<strong>Paso 2 · Orden de los <code>catch</code>:</strong> PHP prueba cada <code>catch</code> de arriba abajo y entra en el primero compatible. Coloca siempre las subclases <strong>más específicas primero</strong> y <code>\\Exception</code> al final (también puedes agrupar con <code>A | B $e</code>).`
+    },
+    {
+      treeBadge: "Limpieza garantizada",
+      codeBadge: "3. finally siempre corre",
+      badgeCls: "ok",
+      nodes: { "n-exc": "hl-ok", "n-sub": "hl-ok" },
+      lines: [
+        [0, `<span class="kw">try</span> { ...`],
+        [5, `} <span class="kw">catch</span> (DatosInvalidosException <span class="var">$e</span>) {`],
+        [6, `  <span class="kw">echo</span> <span class="var">$e</span>-&gt;getMessage();`],
+        [9, `} <span class="kw">finally</span> {`, "green"],
+        [10, `  cerrarFichero(<span class="var">$handle</span>); <span class="cm">// SIEMPRE se ejecuta</span>`, "green"],
+        [11, `}`, "green"]
+      ],
+      note: `<strong>Paso 3 · Bloque <code>finally</code>:</strong> se ejecuta tanto si hubo excepción como si todo fue bien, garantizando el cierre de ficheros, bloqueos o conexiones temporales.`
+    },
+    {
+      treeBadge: "Error + Exception",
+      codeBadge: "4. Captura global Throwable",
+      badgeCls: "purple",
+      nodes: { "n-throwable": "hl-purple", "n-error": "hl-purple", "n-typeerr": "hl-purple", "n-exc": "hl-purple" },
+      lines: [
+        [0, `<span class="kw">try</span> {`],
+        [1, `  <span class="cm">// Un TypeError o una HttpRouteNotFoundException</span>`],
+        [2, `  <span class="var">$response</span> = <span class="var">$dispatcher</span>-&gt;dispatch(<span class="var">$method</span>, <span class="var">$uri</span>);`],
+        [3, `} <span class="kw">catch</span> (\\Throwable <span class="var">$e</span>) {`, "purple"],
+        [4, `  <span class="cm">// Captura TANTO Error (motor PHP) como Exception</span>`, "purple"],
+        [5, `  <span class="var">$log</span>-&gt;error(<span class="var">$e</span>-&gt;getMessage());`, "purple"],
+        [6, `}`, "purple"]
+      ],
+      note: `<strong>Paso 4 · Interfaz <code>\\Throwable</code>:</strong> desde PHP 7 tanto <code>Error</code> (errores fatales como <code>TypeError</code> o <code>DivisionByZeroError</code>) como <code>Exception</code> implementan <code>Throwable</code>, ideal en el <em>front controller</em> (<code>src/index.php</code>) para registrar cualquier fallo no previsto.`
+    }
+  ];
+
+  function render() {
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === step)));
+    const s = STEPS[step];
+
+    ALL_NODES.forEach((id) => {
+      const cls = s.nodes[id] ? `tnode ${s.nodes[id]}` : "tnode dim";
+      el(id).setAttribute("class", cls);
+    });
+
+    el("tree-badge").textContent = s.treeBadge;
+    el("code-badge").textContent = s.codeBadge;
+    el("code-badge").className = "badge " + s.badgeCls;
+    el("code-box").innerHTML = s.lines.map(([, html, cls]) => `<span class="cl ${cls || ''}">${html}</span>`).join("");
+    el("footer-note").innerHTML = s.note;
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+  function playFrom(idx) {
+    if (idx > 3) { stopPlay(); return; }
+    step = idx;
+    render();
+    timer = setTimeout(() => playFrom(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); step = 0; render(); });
+  stepBtns.forEach((b) => b.addEventListener("click", () => { stopPlay(); step = parseInt(b.dataset.step, 10); render(); }));
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(el("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "jerarquia-excepciones", height: h }, "*");
+  }
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(el("app-root"));
+  }
+  window.addEventListener("load", () => { render(); syncParent(); });
+})();
+</script>
+</body>
+</html>

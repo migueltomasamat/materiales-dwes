@@ -9,12 +9,12 @@ Este documento recopila todos los elementos del repositorio que **cambian de un 
 | Variable | Valor actual | Dónde aparece / qué revisar al cambiar de curso |
 | :--- | :--- | :--- |
 | **Curso escolar** | `2026-2027` (`26-27`) | `docs/index.md`, `docs/guia/index.md`, enlaces al proyecto de clase |
-| **Versión de PHP** | **`8.6`** (`php:8.6-apache`, `php:8.6-fpm`) | `docs/temario/ud01/index.md`, `docs/temario/ud02/index.md`, `docs/temario/ud03/index.md`, `docs/ejercicios/ud03.md`, `docs/temario/ud05/index.md`, `docs/ejercicios/ud05.md`, `docs/assets/ud01/Dockerfile.txt`, `docs/assets/ud01/proyecto.zip`, `docs/assets/ud01/php-ecosistema.html`, `docs/assets/ud02/include-plantillas.html`, `docs/assets/ud03/*.html`, `docs/assets/ud05/*.html`, y futuras UDs |
+| **Versión de PHP** | **`8.6`** (`php:8.6-apache`, `php:8.6-fpm`) | `docs/temario/ud01/index.md`..`ud05/index.md`, `docs/ejercicios/ud03.md`..`ud05.md`, `docs/assets/ud01/Dockerfile.txt`, `docs/assets/ud01/proyecto.zip`, `docs/assets/ud01/php-ecosistema.html`, `docs/assets/ud02/include-plantillas.html`, `docs/assets/ud03/*.html`, `docs/assets/ud04/*.html`, `docs/assets/ud05/*.html`, y futuras UDs |
 | **Composer** | `composer:2` | `Dockerfile` en `ud01/index.md`, `Dockerfile.txt`, `proyecto.zip` |
 | **Extensiones PHP en Docker** | `mlocati/php-extension-installer` (`install-php-extensions`) | En PHP 8.5+ `opcache` está integrado en el núcleo y en PHP 8.6 se retiró `pecl`. Comprobar en futuras versiones si conviene migrar a `pie` (`ghcr.io/php/pie:bin`). |
 | **MariaDB / MongoDB** | `mariadb:11` · `mongo:7` | `docker-compose.yml` en `ud01/index.md` y dentro de `docs/assets/ud01/proyecto.zip` |
 | **Paquetes Composer de ejemplo** | `monolog/monolog: ^3.0`, `phpunit/phpunit` | `docs/temario/ud01/index.md` y futuras UDs |
-| **Proyecto de clase (GitHub)** | `https://github.com/migueltomasamat/ProyectoNetflix26-27/tree/mejoras` | `docs/temario/ud02/index.md`, `docs/ejercicios/ud02.md`, `docs/temario/ud03/index.md`, `docs/ejercicios/ud03.md`, `docs/temario/ud05/index.md`, `docs/ejercicios/ud05.md` (y futuras UDs) |
+| **Proyecto de clase (GitHub)** | `https://github.com/migueltomasamat/ProyectoNetflix26-27/tree/mejoras` | `docs/temario/ud02/index.md`..`ud05/index.md`, `docs/ejercicios/ud02.md`..`ud05.md` (y futuras UDs) |
 | **IDE principal** | **PhpStorm** (alternativa: **VS Code**) | `docs/temario/ud01/index.md` (comparativa PhpStorm vs. VS Code) |
 | **Versión de Zensical** | `uvx zensical` (workflow `.github/workflows/docs.yml`) | `.github/workflows/docs.yml` y `zensical.toml` |
 

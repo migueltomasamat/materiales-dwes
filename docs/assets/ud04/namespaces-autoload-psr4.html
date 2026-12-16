@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Resolución de Namespaces y Autoloading PSR-4 con Composer</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    opacity: 0.5;
+    cursor: pointer;
+    transition: opacity 220ms var(--ease), border-color 220ms var(--ease), transform 220ms var(--ease);
+  }
+  .card.done { opacity: 0.85; }
+  .card.active {
+    opacity: 1;
+    border-color: var(--accent);
+    transform: translateY(-3px);
+  }
+
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--muted);
+  }
+  .card.active .num { background: var(--accent); color: #ffffff; }
+  body[data-theme="dark"] .card.active .num { color: #0b1220; }
+  .zone { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .ctitle { font-size: 13px; font-weight: 700; }
+
+  .code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    flex: 1;
+  }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .str { color: #86efac; }
+  .hl { color: #fde68a; font-weight: 700; }
+  .cm { color: #94a3b8; }
+
+  .transform-bar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+  .tok {
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+  }
+  .tok.ns { background: var(--purple-soft); border-color: var(--purple); color: var(--purple); font-weight: 700; }
+  .tok.dir { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 700; }
+  .tok.sub { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .arrow-txt { color: var(--muted); font-weight: 800; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 860px) {
+    .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 540px) {
+    .pipeline { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 4.2 · UD4</span>
+        <span class="fig-title">Namespaces y Autoloading PSR-4 (<code>ProyectoNetflix</code>)</span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. use / new</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Mapa PSR-4</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. Ruta disco</button>
+        <button class="btn step-btn" data-step="3" type="button" aria-pressed="false">4. Carga única</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="pipeline" id="pipeline"></div>
+      <div class="transform-bar" id="transform-bar"></div>
+    </div>
+
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+  let step = 0;
+  let playing = false;
+  let timer = null;
+
+  const el = (id) => document.getElementById(id);
+  const playBtn = el("play-btn");
+  const resetBtn = el("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+
+  const CARDS = [
+    {
+      zone: "src/index.php",
+      title: "Invocación sin include",
+      code: `<span class="kw">require</span> <span class="str">'./vendor/autoload.php'</span>;\n\n<span class="kw">use</span> <span class="hl">Matomas\\Proyecto1\\Class\\Pelicula</span>;\n\n$p = <span class="kw">new</span> Pelicula();`
+    },
+    {
+      zone: "src/composer.json",
+      title: "Regla PSR-4",
+      code: `<span class="str">"autoload"</span>: {\n  <span class="str">"psr-4"</span>: {\n    <span class="hl">"Matomas\\\\Proyecto1\\\\"</span>:\n      <span class="str">"app/"</span>\n  }\n}`
+    },
+    {
+      zone: "spl_autoload_register",
+      title: "Traducción \\ → /",
+      code: `<span class="cm">// Quita prefijo y cambia barras:</span>\n<span class="hl">Matomas\\Proyecto1\\</span> → <span class="str">app/</span>\nClass\\Pelicula     → <span class="str">Class/Pelicula.php</span>\n\n<span class="cm">// Ruta válida en Linux/Docker</span>`
+    },
+    {
+      zone: "Memoria PHP 8.6",
+      title: "Carga única bajo demanda",
+      code: `<span class="kw">require_once</span>\n  <span class="str">'src/app/Class/Pelicula.php'</span>;\n\n<span class="cm">// Si se vuelve a instanciar,</span>\n<span class="cm">// PHP ya tiene la clase en RAM.</span>`
+    }
+  ];
+
+  const TRANSFORMS = [
+    `<span class="tok ns">Matomas\\Proyecto1\\</span><span class="tok sub">Class\\Pelicula</span><span class="arrow-txt">→</span><span class="tok">Nombre totalmente cualificado (FQCN)</span>`,
+    `<span class="tok ns">Matomas\\Proyecto1\\</span><span class="arrow-txt">≡</span><span class="tok dir">src/app/</span><span class="arrow-txt">+</span><span class="tok sub">Class\\Pelicula</span>`,
+    `<span class="tok dir">src/app/</span><span class="tok sub">Class/Pelicula.php</span><span class="arrow-txt">→</span><span class="tok">str_replace('\\\\', '/', ...)</span>`,
+    `<span class="tok dir">✓ Clase cargada</span><span class="arrow-txt">·</span><span class="tok">0 includes manuales en controladores y modelos</span>`
+  ];
+
+  const NOTES = [
+    `<strong>Paso 1 · Referencia mediante <code>use</code>:</strong> en <code>src/index.php</code> solo cargamos una vez <code>vendor/autoload.php</code>. Al instanciar <code>Pelicula</code>, PHP dispara el autocargador pasando el nombre completo <code>Matomas\\Proyecto1\\Class\\Pelicula</code>.`,
+    `<strong>Paso 2 · Correspondencia PSR-4:</strong> el estándar <strong>PSR-4</strong> enlaza el prefijo del <em>namespace</em> con una carpeta base del proyecto (<code>app/</code>). Tras cambiar el mapa se regenera con <code>composer dump-autoload</code>.`,
+    `<strong>Paso 3 · Portabilidad Linux/Docker:</strong> en Windows la barra invertida puede tolerarse, pero en los contenedores Linux de clase el separador de carpetas es <code>/</code>. El autoloader sustituye siempre <code>\\</code> por <code>/</code> y respeta mayúsculas/minúsculas.`,
+    `<strong>Paso 4 · Carga perezosa (<em>lazy loading</em>):</strong> el archivo físico solo se lee del disco cuando realmente se usa la clase por primera vez, mejorando rendimiento y eliminando cadenas frágiles de <code>include_once</code>.`
+  ];
+
+  function render() {
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === step)));
+    el("pipeline").innerHTML = CARDS.map((c, idx) => {
+      const cls = idx === step ? "active" : (idx < step ? "done" : "");
+      return `<div class="card ${cls}" data-idx="${idx}">
+        <div class="card-top"><span class="num">Paso ${idx + 1}</span><span class="zone">${c.zone}</span></div>
+        <div class="ctitle">${c.title}</div>
+        <div class="code">${c.code}</div>
+      </div>`;
+    }).join("");
+
+    el("pipeline").querySelectorAll(".card").forEach((c) => {
+      c.addEventListener("click", () => { stopPlay(); step = parseInt(c.dataset.idx, 10); render(); });
+    });
+
+    el("transform-bar").innerHTML = TRANSFORMS[step];
+    el("footer-note").innerHTML = NOTES[step];
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+  function playFrom(idx) {
+    if (idx > 3) { stopPlay(); return; }
+    step = idx;
+    render();
+    timer = setTimeout(() => playFrom(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); step = 0; render(); });
+  stepBtns.forEach((b) => b.addEventListener("click", () => { stopPlay(); step = parseInt(b.dataset.step, 10); render(); }));
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(el("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "namespaces-autoload-psr4", height: h }, "*");
+  }
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(el("app-root"));
+  }
+  window.addEventListener("load", () => { render(); syncParent(); });
+})();
+</script>
+</body>
+</html>
