@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Reescritura de URLs con Apache mod_rewrite y Front Controller</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --line: #cbd5e1;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.11);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --line: #3b4252;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.15);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.15);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-fg: #052e16;
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    font-family: inherit;
+    font-size: 12px;
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+  .btn.play svg { width: 11px; height: 11px; fill: currentColor; }
+
+  .stage-wrap {
+    padding: 16px 18px 10px;
+    overflow-x: auto;
+  }
+  svg#rw-svg {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+  }
+
+  .node { transition: opacity 280ms var(--ease); }
+  .node.dim { opacity: 0.34; }
+
+  .edge-bg {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .edge-fg {
+    fill: none;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition: stroke-dashoffset 720ms var(--ease), opacity 220ms ease;
+  }
+  .edge-fg.drawn {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .footer strong { color: var(--accent); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .edge-fg, .node, .btn { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig 11</span>
+        <span class="fig-title">Apache mod_rewrite → Front Controller (src/index.php)</span>
+      </div>
+      <div class="controls" role="group" aria-label="Rutas de prueba para mod_rewrite">
+        <button type="button" class="btn play" id="play-btn" aria-pressed="false" title="Probar las 3 rutas en secuencia (2 s entre rutas)">
+          <svg id="play-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon></svg>
+          <span id="play-label">Play</span>
+        </button>
+        <button type="button" class="btn" data-case="0" aria-pressed="true">/css/dashboard.css</button>
+        <button type="button" class="btn" data-case="1" aria-pressed="false">/admin/peliculas</button>
+        <button type="button" class="btn" data-case="2" aria-pressed="false">/api/user/1</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <svg id="rw-svg" viewBox="0 0 900 286" role="img" aria-labelledby="rw-title rw-desc">
+        <title id="rw-title">Flujo de decisión de Apache mod_rewrite hacia el Front Controller</title>
+        <desc id="rw-desc">Diagrama que muestra cómo Apache sirve archivos físicos directamente y redirige las rutas dinámicas hacia index.php mediante RewriteRule.</desc>
+        <defs>
+          <marker id="ar-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--line)"/>
+          </marker>
+          <marker id="ar-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--ok)"/>
+          </marker>
+          <marker id="ar-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="ar-pur" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--purple)"/>
+          </marker>
+        </defs>
+
+        <!-- Apache mod_rewrite zone -->
+        <rect x="218" y="18" width="234" height="248" rx="10" fill="var(--warn-soft)" stroke="var(--warn)" stroke-opacity="0.45" stroke-dasharray="5,4"/>
+        <rect x="262" y="10" width="146" height="16" rx="3" fill="var(--surface)"/>
+        <text x="335" y="21" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--warn)" letter-spacing="0.08em">APACHE · MOD_REWRITE</text>
+
+        <!-- Base orthogonal connectors -->
+        <path class="edge-bg" d="M 176 142 H 244" marker-end="url(#ar-g)"/>
+        <!-- Top branch: exists as file (-f) -> Direct static -->
+        <path class="edge-bg" d="M 426 112 H 482 Q 490 112 490 104 V 74 Q 490 66 498 66 H 534" marker-end="url(#ar-g)"/>
+        <!-- Bottom branch: !-d & !-f -> index.php -> Vista / API -->
+        <path class="edge-bg" d="M 426 172 H 482 Q 490 172 490 180 V 202 Q 490 210 498 210 H 534" marker-end="url(#ar-g)"/>
+        <path class="edge-bg" d="M 692 192 H 720 Q 728 192 728 184 V 156 Q 728 148 736 148 H 750" marker-end="url(#ar-g)"/>
+        <path class="edge-bg" d="M 692 226 H 720 Q 728 226 728 234 V 236 Q 728 244 736 244 H 750" marker-end="url(#ar-g)"/>
+
+        <!-- Animated full-route overlays -->
+        <path id="path-0" class="edge-fg" d="M 176 142 H 244 M 426 112 H 482 Q 490 112 490 104 V 74 Q 490 66 498 66 H 534" stroke="var(--ok)" pathLength="1" marker-end="url(#ar-ok)"/>
+        <path id="path-1" class="edge-fg" d="M 176 142 H 244 M 426 172 H 482 Q 490 172 490 180 V 202 Q 490 210 498 210 H 534 M 692 192 H 720 Q 728 192 728 184 V 156 Q 728 148 736 148 H 750" stroke="var(--accent)" pathLength="1" marker-end="url(#ar-acc)"/>
+        <path id="path-2" class="edge-fg" d="M 176 142 H 244 M 426 172 H 482 Q 490 172 490 180 V 202 Q 490 210 498 210 H 534 M 692 226 H 720 Q 728 226 728 234 V 236 Q 728 244 736 244 H 750" stroke="var(--purple)" pathLength="1" marker-end="url(#ar-pur)"/>
+
+        <!-- Branch labels on opaque masks -->
+        <rect x="444" y="45" width="76" height="16" rx="3" fill="var(--surface)"/>
+        <text x="482" y="56" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--ok)">Existe (-f)</text>
+
+        <rect x="442" y="218" width="82" height="16" rx="3" fill="var(--surface)"/>
+        <text x="483" y="229" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--accent)">!-d y !-f</text>
+
+        <!-- Node 0: Incoming HTTP Request -->
+        <g class="node" id="n-req">
+          <rect x="16" y="96" width="160" height="92" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="1.6"/>
+          <rect x="28" y="108" width="76" height="15" rx="3" fill="var(--pill-bg)"/>
+          <text x="66" y="119" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--muted)">PETICIÓN HTTP</text>
+          <text x="28" y="145" font-size="12.5" font-weight="700" fill="var(--fg)">Navegador</text>
+          <text x="28" y="167" id="req-url-txt" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="var(--ok)">/css/dashboard.css</text>
+        </g>
+
+        <!-- Node 1: Apache rewrite check -->
+        <g class="node" id="n-check">
+          <rect x="244" y="64" width="182" height="158" rx="10" fill="var(--card)" stroke="var(--warn)" stroke-width="1.8"/>
+          <text x="258" y="88" font-size="12.5" font-weight="700" fill="var(--fg)">Reglas apache.conf</text>
+          <text x="258" y="112" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="var(--muted)">RewriteCond ... !-d</text>
+          <text x="258" y="130" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="var(--muted)">RewriteCond ... !-f</text>
+          <line x1="258" y1="145" x2="412" y2="145" stroke="var(--border)"/>
+          <text x="258" y="166" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="700" fill="var(--warn)">RewriteRule ^ /index.php</text>
+          <rect x="258" y="180" width="154" height="28" rx="6" fill="var(--pill-bg)"/>
+          <text x="335" y="198" id="check-verdict" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="700" fill="var(--ok)">Archivo real → directo</text>
+        </g>
+
+        <!-- Node 2: Direct static asset -->
+        <g class="node" id="n-static">
+          <rect x="536" y="34" width="174" height="66" rx="10" fill="var(--card)" stroke="var(--ok)" stroke-width="1.8"/>
+          <text x="550" y="60" font-size="12.5" font-weight="700" fill="var(--fg)">Archivo estático</text>
+          <text x="550" y="80" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--ok)">200 OK · sin ejecutar PHP</text>
+        </g>
+
+        <!-- Node 3: Front Controller index.php -->
+        <g class="node" id="n-fc">
+          <rect x="536" y="168" width="156" height="82" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="1.8"/>
+          <rect x="548" y="179" width="96" height="15" rx="3" fill="var(--accent-soft)"/>
+          <text x="596" y="190" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8" font-weight="700" fill="var(--accent)">FRONT CONTROLLER</text>
+          <text x="548" y="215" font-size="13" font-weight="700" fill="var(--fg)">src/index.php</text>
+          <text x="548" y="234" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">Phroute Dispatcher</text>
+        </g>
+
+        <!-- Node 4a: Vista HTML -->
+        <g class="node" id="n-view">
+          <rect x="752" y="116" width="134" height="64" rx="9" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>
+          <text x="764" y="142" font-size="12" font-weight="700" fill="var(--fg)">Vista HTML</text>
+          <text x="764" y="162" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">admin.index.php</text>
+        </g>
+
+        <!-- Node 4b: API JSON -->
+        <g class="node" id="n-api">
+          <rect x="752" y="210" width="134" height="64" rx="9" fill="var(--card)" stroke="var(--purple)" stroke-width="1.6"/>
+          <text x="764" y="236" font-size="12" font-weight="700" fill="var(--fg)">API REST JSON</text>
+          <text x="764" y="256" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">UserController</text>
+        </g>
+
+        <circle id="dot" cx="176" cy="142" r="5.5" fill="var(--ok)" opacity="0"/>
+      </svg>
+    </div>
+
+    <div class="footer" id="footer-text" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const CASES = [
+    {
+      url: "/css/dashboard.css",
+      color: "var(--ok)",
+      verdict: "Archivo real → directo",
+      pathId: "path-0",
+      nodes: ["n-req", "n-check", "n-static"],
+      text: "<strong>1. Recurso físico (<code>/css/dashboard.css</code>):</strong> El archivo existe en el disco, por lo que <code>RewriteCond %{REQUEST_FILENAME} !-f</code> resulta falso. Apache devuelve el CSS directamente sin arrancar PHP."
+    },
+    {
+      url: "/admin/peliculas",
+      color: "var(--accent)",
+      verdict: "Reescribe → /index.php",
+      pathId: "path-1",
+      nodes: ["n-req", "n-check", "n-fc", "n-view"],
+      text: "<strong>2. Ruta web limpia (<code>/admin/peliculas</code>):</strong> No existe ni carpeta ni archivo con ese nombre (<code>!-d</code> y <code>!-f</code> son ciertos). Apache redirige internamente a <code>src/index.php</code>, donde <em>Phroute</em> carga la vista <code>admin.index.php</code>."
+    },
+    {
+      url: "/api/user/1",
+      color: "var(--purple)",
+      verdict: "Reescribe → /index.php",
+      pathId: "path-2",
+      nodes: ["n-req", "n-check", "n-fc", "n-api"],
+      text: "<strong>3. Endpoint API REST (<code>/api/user/1</code>):</strong> También entra por <code>src/index.php</code>. <em>Phroute</em> extrae el parámetro <code>{id} = 1</code> e invoca <code>UserController::show(1)</code> devolviendo JSON."
+    }
+  ];
+
+  const btns = Array.from(document.querySelectorAll("[data-case]"));
+  const playBtn = document.getElementById("play-btn");
+  const playIcon = document.getElementById("play-icon");
+  const playLabel = document.getElementById("play-label");
+  const urlTxt = document.getElementById("req-url-txt");
+  const verdictTxt = document.getElementById("check-verdict");
+  const footer = document.getElementById("footer-text");
+  const dot = document.getElementById("dot");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  let playing = false;
+  let seqTimer = null;
+  let rafId = null;
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    playLabel.textContent = on ? "Parar" : "Play";
+    playIcon.innerHTML = on
+      ? '<rect x="2" y="2" width="8" height="8" rx="1"></rect>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon>';
+  }
+
+  function stopPlay() {
+    if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
+    if (playing) setPlayUI(false);
+  }
+
+  function animateDot(pathId, color) {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (still.matches) { dot.setAttribute("opacity", "0"); return; }
+    const p = document.getElementById(pathId);
+    const total = p.getTotalLength();
+    dot.setAttribute("fill", color);
+    dot.setAttribute("opacity", "1");
+    const t0 = performance.now();
+    const dur = 820;
+    function tick(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      const pt = p.getPointAtLength(total * e);
+      dot.setAttribute("cx", pt.x.toFixed(1));
+      dot.setAttribute("cy", pt.y.toFixed(1));
+      if (k < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        dot.setAttribute("opacity", "0");
+      }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function renderCase(idx) {
+    const c = CASES[idx];
+    btns.forEach((b, i) => b.setAttribute("aria-pressed", i === idx ? "true" : "false"));
+
+    urlTxt.textContent = c.url;
+    urlTxt.setAttribute("fill", c.color);
+    verdictTxt.textContent = c.verdict;
+    verdictTxt.setAttribute("fill", c.color);
+
+    ["n-req", "n-check", "n-static", "n-fc", "n-view", "n-api"].forEach((id) => {
+      document.getElementById(id).classList.toggle("dim", !c.nodes.includes(id));
+    });
+
+    ["path-0", "path-1", "path-2"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.classList.remove("drawn");
+      if (id === c.pathId) {
+        void el.getBoundingClientRect();
+        el.classList.add("drawn");
+      }
+    });
+
+    footer.innerHTML = c.text;
+    animateDot(c.pathId, c.color);
+    syncParent();
+  }
+
+  function playFrom(idx) {
+    if (!playing) return;
+    renderCase(idx);
+    const animDur = still.matches ? 0 : 850;
+    if (idx + 1 < CASES.length) {
+      seqTimer = setTimeout(() => { seqTimer = null; playFrom(idx + 1); }, animDur + 2000);
+    } else {
+      seqTimer = setTimeout(() => { seqTimer = null; setPlayUI(false); }, animDur + 400);
+    }
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+
+  btns.forEach((b) => {
+    b.addEventListener("click", () => {
+      stopPlay();
+      renderCase(parseInt(b.dataset.case, 10));
+    });
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "mod-rewrite", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    renderCase(1);
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>

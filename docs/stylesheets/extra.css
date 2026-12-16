@@ -7,23 +7,36 @@
   display: block;
 }
 
-/* Tablas Markdown a ancho completo y encabezado diferenciado */
-.md-typeset__table {
-  display: block;
+/* Tablas a ancho completo en todo el sitio y encabezado diferenciado */
+.md-typeset .md-typeset__scrollwrap {
+  margin: 1em 0;
   width: 100%;
+  overflow-x: auto;
 }
 
-.md-typeset table:not([class]) {
-  display: table;
-  width: 100%;
+.md-typeset .md-typeset__table {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+  box-sizing: border-box;
 }
 
-.md-typeset table:not([class]) thead tr {
+.md-typeset table:not([class]),
+.md-typeset .md-typeset__table > table {
+  display: table !important;
+  width: 100% !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.md-typeset table:not([class]) thead tr,
+.ce-table thead tr {
   background-color: #1e3a5f;
   color: #ffffff;
 }
 
-.md-typeset table:not([class]) thead th {
+.md-typeset table:not([class]) thead th,
+.ce-table thead th {
   background-color: #1e3a5f;
   color: #ffffff;
   font-weight: 700;
@@ -31,7 +44,9 @@
 }
 
 [data-md-color-scheme="slate"] .md-typeset table:not([class]) thead tr,
-[data-md-color-scheme="slate"] .md-typeset table:not([class]) thead th {
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) thead th,
+[data-md-color-scheme="slate"] .ce-table thead tr,
+[data-md-color-scheme="slate"] .ce-table thead th {
   background-color: #1e293b;
   color: #f8fafc;
   border-bottom: 2px solid #60a5fa;
@@ -166,7 +181,6 @@
 .ce-table thead th {
   text-align: left;
   font-weight: 700;
-  background: var(--md-code-bg-color);
 }
 
 .ce-table th.num,

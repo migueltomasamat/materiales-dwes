@@ -403,6 +403,8 @@ En `ProyectoNetflix26-27`, separamos las funciones de utilidad en ficheros propi
 
 Mediante `include_once` podemos dividir las páginas HTML en bloques reutilizables (cabecera, menú lateral, cuerpo principal y pie), exactamente como hace `ProyectoNetflix26-27` en `src/app/Views/frontend/frontend.index.php` y `src/app/Views/backend/admin.index.php`:
 
+<iframe class="anatomy-embed" src="../../assets/ud02/include-plantillas.html" title="Animación interactiva: Ensamblaje de vistas con include_once en ProyectoNetflix" loading="lazy"></iframe>
+
 === "template/header.php"
 
     ```php
@@ -523,6 +525,8 @@ ini_set('max_execution_time', '120');
 En aplicaciones web modernas como **ProyectoNetflix26-27**, en lugar de exponer archivos sueltos tipo `ver_pelicula.php?id=5`, utilizamos **URLs limpias** (`/`, `/series`, `/admin/peliculas`, `/api/user/1`) gestionadas por un único punto de entrada o **Front Controller** (`src/index.php` con el enrutador *Phroute*).
 
 Para que Apache redirija hacia `/index.php` todas las peticiones que no correspondan a un archivo físico (CSS, JS, imágenes) ni a un directorio real, configuramos `mod_rewrite` en el *VirtualHost* (`.docker/apache/apache.conf`):
+
+<iframe class="anatomy-embed" src="../../assets/ud02/mod-rewrite.html" title="Animación interactiva: Reescritura de URLs con Apache mod_rewrite hacia el Front Controller" loading="lazy"></iframe>
 
 ```apache title=".docker/apache/apache.conf"
 <Directory "/var/www/html">
