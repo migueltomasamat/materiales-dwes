@@ -703,21 +703,21 @@ Las actividades asociadas a esta unidad se agrupan en el [Boletín de ejercicios
 
 | Actividad | Criterios de evaluación | Recomendada |
 | :--- | :--- | :---: |
-| Entorno de desarrollo PHP | `CE1c` | :lucide-star: |
-| Docker-compose | `CE1f` | :lucide-star: |
-| Composer | `CE1g` | :lucide-star: |
-| Definición de Backend | `CE1b` | |
-| Comparativa de tecnologías | `CE1a` | |
-| SPA vs. Cliente-Servidor | `CE1a` | |
-| Diferencia entre servidor web y servidor de aplicaciones | `CE1d` | |
-| Diferencias entre Backend y FullStack | `CE1e` | |
-| Tecnologías de desarrollo Web | `CE1c`, `CE1f` | |
-| Configuración de PHP | `CE1c` | |
-| Configuración de NGINX | `CE1c` | |
-| Prueba de ejecución de un script PHP | `CE1f` | |
-| Ejecución de script de Backend | `CE1f` | |
-| Frameworks de backend | `CE1g` | |
-| Frameworks más utilizados | `CE1g` | |
+| [Entorno de desarrollo PHP](../../ejercicios/ud01.md#entorno-de-desarrollo-php) | `CE1c` | :lucide-star: |
+| [Docker-compose](../../ejercicios/ud01.md#docker-compose) | `CE1f` | :lucide-star: |
+| [Composer](../../ejercicios/ud01.md#composer) | `CE1g` | :lucide-star: |
+| [Definición de Backend](../../ejercicios/ud01.md#definicion-de-backend) | `CE1b` | |
+| [Comparativa de tecnologías](../../ejercicios/ud01.md#comparativa-de-tecnologias) | `CE1a` | |
+| [SPA vs. Cliente-Servidor](../../ejercicios/ud01.md#spa-vs-cliente-servidor) | `CE1a` | |
+| [Diferencia entre servidor web y servidor de aplicaciones](../../ejercicios/ud01.md#diferencia-entre-servidor-web-y-servidor-de-aplicaciones) | `CE1d` | |
+| [Diferencias entre Backend y FullStack](../../ejercicios/ud01.md#diferencias-entre-backend-y-fullstack) | `CE1e` | |
+| [Tecnologías de desarrollo Web](../../ejercicios/ud01.md#tecnologias-de-desarrollo-web) | `CE1c`, `CE1f` | |
+| [Configuración de PHP](../../ejercicios/ud01.md#configuracion-de-php) | `CE1c` | |
+| [Configuración de NGINX](../../ejercicios/ud01.md#configuracion-de-nginx) | `CE1c` | |
+| [Prueba de ejecución de un script PHP](../../ejercicios/ud01.md#prueba-de-ejecucion-de-un-script-php) | `CE1f` | |
+| [Ejecución de script de Backend](../../ejercicios/ud01.md#ejecucion-de-script-de-backend) | `CE1f` | |
+| [Frameworks de backend](../../ejercicios/ud01.md#frameworks-de-backend) | `CE1g` | |
+| [Frameworks más utilizados](../../ejercicios/ud01.md#frameworks-mas-utilizados) | `CE1g` | |
 
 ## Referencias
 
