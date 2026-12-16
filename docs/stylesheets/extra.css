@@ -354,6 +354,47 @@ body.anatomy-lock-scroll {
   }
 }
 
+/* Tablas de rúbricas de evaluación por RA (5 niveles de consecución) */
+.rubric-wrap table {
+  width: 100% !important;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.rubric-wrap th,
+.rubric-wrap td {
+  vertical-align: top !important;
+  padding: 0.55rem 0.6rem !important;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  border: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.rubric-wrap thead th:first-child,
+.rubric-wrap tbody td:first-child {
+  width: 13%;
+  font-weight: 600;
+}
+
+.rubric-wrap thead th:not(:first-child) {
+  width: 17.4%;
+}
+
+.rubric-wrap thead th:nth-child(2) { border-top: 3px solid #ef4444; }
+.rubric-wrap thead th:nth-child(3) { border-top: 3px solid #f59e0b; }
+.rubric-wrap thead th:nth-child(4) { border-top: 3px solid #3b82f6; }
+.rubric-wrap thead th:nth-child(5) { border-top: 3px solid #14b8a6; }
+.rubric-wrap thead th:nth-child(6) { border-top: 3px solid #10b981; }
+
+@media screen and (max-width: 60em) {
+  .rubric-wrap table {
+    table-layout: auto;
+    min-width: 820px;
+  }
+}
+
 /* Botón de exportación a PDF / Impresión en el header */
 .dwes-pdf-export {
   display: inline-flex;
