@@ -355,7 +355,6 @@ print_r($copia);
 ```
 
 - :lucide-book-open: [Documentación oficial de funciones de arrays en PHP](https://www.php.net/manual/es/ref.array.php)
-- :lucide-external-link: [Working with PHP Arrays in the Right Way (Envato Tuts+)](https://code.tutsplus.com/tutorials/working-with-php-arrays-in-the-right-way--cms-28606)
 - :lucide-external-link: [How to Sort Arrays in PHP (Envato Tuts+)](https://code.tutsplus.com/tutorials/how-to-sort-arrays-in-php--cms-32313)
 
 ### Arrays bidimensionales y multidimensionales
