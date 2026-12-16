@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ciclo TDD (Rojo → Verde → Refactor) con PHPUnit</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.13);
+    --ok-fg: #ffffff;
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.12);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.12);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --code-bg: #101318;
+    --code-fg: #e2e8f0;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-fg: #052e16;
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.17);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.17);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .stage {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .cycle-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  svg { width: 100%; max-width: 280px; height: auto; display: block; }
+
+  .arc-path { fill: none; stroke-width: 14; stroke-linecap: round; opacity: 0.24; transition: opacity 260ms var(--ease), stroke-width 260ms var(--ease); cursor: pointer; }
+  .arc-path.on { opacity: 1; stroke-width: 18; }
+  .node-circle { transition: transform 240ms var(--ease), opacity 240ms var(--ease); cursor: pointer; }
+  .center-title { fill: var(--fg); font-size: 16px; font-weight: 800; text-anchor: middle; }
+  .center-sub { fill: var(--muted); font-size: 11px; font-weight: 600; text-anchor: middle; }
+
+  .detail-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 13px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .badge.red { background: var(--danger-soft); color: var(--danger); }
+  .badge.green { background: var(--ok-soft); color: var(--ok); }
+  .badge.blue { background: var(--purple-soft); color: var(--purple); }
+
+  .code-box {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    padding: 12px 14px;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .var { color: #fde68a; }
+  .str { color: #86efac; }
+  .cm { color: #94a3b8; font-style: italic; }
+
+  .term {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    padding: 10px 14px;
+    white-space: pre-wrap;
+  }
+  .t-red { color: #f87171; font-weight: 700; }
+  .t-green { color: #4ade80; font-weight: 700; }
+  .t-purple { color: #c4b5fd; font-weight: 700; }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footer strong { color: var(--fg); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--fg);
+  }
+
+  @media (max-width: 780px) {
+    .stage { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig. 17 · UD5</span>
+        <span class="fig-title">Desarrollo dirigido por pruebas (TDD) con PHPUnit</span>
+      </div>
+      <div class="controls">
+        <button class="btn play" id="play-btn" type="button" aria-pressed="false">▶ Play</button>
+        <button class="btn step-btn" data-step="0" type="button" aria-pressed="true">1. Rojo (Test)</button>
+        <button class="btn step-btn" data-step="1" type="button" aria-pressed="false">2. Verde (Código)</button>
+        <button class="btn step-btn" data-step="2" type="button" aria-pressed="false">3. Refactor</button>
+        <button class="btn" id="reset-btn" type="button" title="Reiniciar">↺</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="cycle-box">
+        <svg viewBox="0 0 260 260" aria-label="Ciclo TDD Rojo Verde Refactor">
+          <!-- Three arcs of a 92px radius circle centered at (130, 130) -->
+          <!-- Arc 0 (Red): top-right (-75deg to 35deg) -->
+          <path id="arc-0" class="arc-path" stroke="var(--danger)" d="M 154 41 A 92 92 0 0 1 205 183" />
+          <!-- Arc 1 (Green): bottom (55deg to 165deg) -->
+          <path id="arc-1" class="arc-path" stroke="var(--ok)" d="M 183 205 A 92 92 0 0 1 41 154" />
+          <!-- Arc 2 (Refactor): top-left (185deg to 265deg) -->
+          <path id="arc-2" class="arc-path" stroke="var(--purple)" d="M 38 122 A 92 92 0 0 1 122 38" />
+
+          <!-- Phase labels -->
+          <g class="node-circle" data-phase="0">
+            <circle cx="195" cy="96" r="24" fill="var(--card)" stroke="var(--danger)" stroke-width="2.5" />
+            <text x="195" y="94" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--danger)">1</text>
+            <text x="195" y="106" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--fg)">ROJO</text>
+          </g>
+          <g class="node-circle" data-phase="1">
+            <circle cx="114" cy="218" r="24" fill="var(--card)" stroke="var(--ok)" stroke-width="2.5" />
+            <text x="114" y="216" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--ok)">2</text>
+            <text x="114" y="228" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--fg)">VERDE</text>
+          </g>
+          <g class="node-circle" data-phase="2">
+            <circle cx="62" cy="78" r="25" fill="var(--card)" stroke="var(--purple)" stroke-width="2.5" />
+            <text x="62" y="76" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--purple)">3</text>
+            <text x="62" y="88" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--fg)">REFACTOR</text>
+          </g>
+
+          <text x="130" y="126" class="center-title" id="c-title">ROJO</text>
+          <text x="130" y="144" class="center-sub" id="c-sub">Escribe el test</text>
+        </svg>
+      </div>
+
+      <div class="detail-panel">
+        <div class="panel">
+          <div class="panel-head">
+            <span id="code-title">tests/UserValidationTest.php</span>
+            <span class="badge red" id="phase-badge">Fase 1 · Fallo esperado</span>
+          </div>
+          <div class="code-box" id="code-box"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span>Salida de consola · <code>composer test</code></span>
+            <span class="badge red" id="term-badge">FAILURES: 1</span>
+          </div>
+          <div class="term" id="term-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="footer-note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAUSE_MS = 2000;
+  let phase = 0;
+  let playing = false;
+  let timer = null;
+
+  const el = (id) => document.getElementById(id);
+  const playBtn = el("play-btn");
+  const resetBtn = el("reset-btn");
+  const stepBtns = Array.from(document.querySelectorAll(".step-btn"));
+
+  const PHASES = [
+    {
+      cTitle: "ROJO",
+      cSub: "Test falla primero",
+      codeTitle: "tests/UserValidationTest.php",
+      badge: "Fase 1 · Fallo esperado",
+      badgeCls: "red",
+      termBadge: "FAILURES: 1",
+      code: `<span class="kw">public function</span> testRechazaEmailInvalido(): <span class="kw">void</span>\n{\n  <span class="var">$res</span> = User::validateUserCreation([\n    <span class="str">'name'</span> =&gt; <span class="str">'Elena'</span>,\n    <span class="str">'email'</span> =&gt; <span class="str">'no-es-un-email'</span>,\n    <span class="str">'password'</span> =&gt; <span class="str">'Secreta123'</span>,\n  ]);\n  <span class="var">$this</span>-&gt;assertIsArray(<span class="var">$res</span>); <span class="cm">// esperamos errores</span>\n}`,
+      term: `$ composer test\nPHPUnit 12.x · UserValidationTest\n<span class="t-red">✘ Rechaza email invalido</span>\n  Failed asserting that true is of type array.\n<span class="t-red">Tests: 1, Assertions: 1, Failures: 1.</span>`,
+      note: `<strong>Fase 1 · Rojo (Red):</strong> escribimos primero la prueba unitaria que especifica el comportamiento deseado (rechazar un email inválido en <em>ProyectoNetflix</em>). Verla fallar demuestra que el test realmente evalúa el requisito.`
+    },
+    {
+      cTitle: "VERDE",
+      cSub: "Código mínimo",
+      codeTitle: "src/app/Class/User.php",
+      badge: "Fase 2 · Pruebas en verde",
+      badgeCls: "green",
+      termBadge: "OK (1 test)",
+      code: `<span class="kw">public static function</span> validateUserCreation(<span class="kw">array</span> <span class="var">$data</span>): <span class="kw">array</span>|<span class="kw">true</span>\n{\n  <span class="kw">try</span> {\n    v::key(<span class="str">'name'</span>, v::stringType())\n     -&gt;key(<span class="str">'email'</span>, v::email())\n     -&gt;key(<span class="str">'password'</span>, v::stringType()-&gt;length(8, 25))\n     -&gt;assert(<span class="var">$data</span>);\n  } <span class="kw">catch</span> (NestedValidationException <span class="var">$e</span>) {\n    <span class="kw">return</span> <span class="var">$e</span>-&gt;getMessages();\n  }\n  <span class="kw">return true</span>;\n}`,
+      term: `$ composer test\nPHPUnit 12.x · UserValidationTest\n<span class="t-green">✔ Rechaza email invalido</span>\n<span class="t-green">OK (1 test, 1 assertion)</span>`,
+      note: `<strong>Fase 2 · Verde (Green):</strong> implementamos la validación con <code>Respect\\Validation</code> en <code>User::validateUserCreation()</code> hasta conseguir que la prueba pase sin errores.`
+    },
+    {
+      cTitle: "REFACTOR",
+      cSub: "Mejora segura",
+      codeTitle: "tests/UserValidationTest.php (#[DataProvider])",
+      badge: "Fase 3 · Limpio y cubierto",
+      badgeCls: "blue",
+      termBadge: "OK · 100 % cov",
+      code: `<span class="cm">// Ampliamos con casos borde usando #[DataProvider] (PHPUnit 11/12)</span>\n#[DataProvider(<span class="str">'casosRegistroProvider'</span>)]\n<span class="kw">public function</span> testValidacionRegistro(<span class="kw">array</span> <span class="var">$datos</span>, <span class="kw">bool</span> <span class="var">$valido</span>): <span class="kw">void</span>\n{\n  <span class="var">$res</span> = User::validateUserCreation(<span class="var">$datos</span>);\n  <span class="var">$this</span>-&gt;assertSame(<span class="var">$valido</span>, <span class="var">$res</span> === <span class="kw">true</span>);\n}`,
+      term: `$ composer test &amp;&amp; composer coverage\n<span class="t-green">✔ Validacion registro with data set "valido"</span>\n<span class="t-green">✔ Validacion registro with data set "email_mal"</span>\n<span class="t-green">✔ Validacion registro with data set "pass_corta"</span>\n<span class="t-purple">OK (3 tests, 3 assertions) · Cobertura User.php: 100 % (CRAP: 2)</span>`,
+      note: `<strong>Fase 3 · Refactor:</strong> eliminamos duplicación y mejoramos diseño/legibilidad sabiendo que la batería de tests actúa como red de seguridad. Con <code>xdebug.mode=coverage</code> verificamos cobertura y complejidad CRAP &lt; 5.`
+    }
+  ];
+
+  function render() {
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === phase)));
+    for (let i = 0; i < 3; i++) {
+      el(`arc-${i}`).classList.toggle("on", i === phase);
+    }
+    const p = PHASES[phase];
+    el("c-title").textContent = p.cTitle;
+    el("c-sub").textContent = p.cSub;
+    el("code-title").textContent = p.codeTitle;
+    el("phase-badge").textContent = p.badge;
+    el("phase-badge").className = "badge " + p.badgeCls;
+    el("term-badge").textContent = p.termBadge;
+    el("term-badge").className = "badge " + p.badgeCls;
+    el("code-box").innerHTML = p.code;
+    el("term-box").innerHTML = p.term;
+    el("footer-note").innerHTML = p.note;
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", String(on));
+    playBtn.textContent = on ? "❚❚ Pausa" : "▶ Play";
+  }
+  function stopPlay() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    setPlayUI(false);
+  }
+  function playFrom(idx) {
+    if (idx > 2) { stopPlay(); return; }
+    phase = idx;
+    render();
+    timer = setTimeout(() => playFrom(idx + 1), reducedMotion ? 1200 : PAUSE_MS);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); phase = 0; render(); });
+  stepBtns.forEach((b) => b.addEventListener("click", () => { stopPlay(); phase = parseInt(b.dataset.step, 10); render(); }));
+  document.querySelectorAll("[data-phase]").forEach((g) => {
+    g.addEventListener("click", () => { stopPlay(); phase = parseInt(g.dataset.phase, 10); render(); });
+  });
+  for (let i = 0; i < 3; i++) {
+    el(`arc-${i}`).addEventListener("click", () => { stopPlay(); phase = i; render(); });
+  }
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(el("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "ciclo-tdd-monolog", height: h }, "*");
+  }
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(el("app-root"));
+  }
+  window.addEventListener("load", () => { render(); syncParent(); });
+})();
+</script>
+</body>
+</html>
