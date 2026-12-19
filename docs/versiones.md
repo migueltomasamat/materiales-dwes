@@ -15,6 +15,12 @@ Los apuntes de **Desarrollo Web en Entorno Servidor (DWES)** siguen [**Versionad
 
 ---
 
+## `v1.1.0` *(19 de diciembre de 2026)*
+
+- **Contenidos mínimos en la guía didáctica (`docs/guia/index.md`):** incorporados los contenidos mínimos exigibles para los 9 resultados de aprendizaje (`UD1`–`UD9`), condiciones transversales mínimas de calidad/seguridad y delimitación respecto a los niveles Notable y Excelente.
+
+---
+
 ## `v1.0.0` *(19 de diciembre de 2026)*
 
 Primera publicación estable y completa del sitio web de apuntes con **Zensical** y **GitHub Pages**:

@@ -8,6 +8,13 @@ Este repositorio sigue [**Versionado Semántico 2.0.0 (SemVer)**](https://semver
 
 ---
 
+## [1.1.0] — 2026-12-19
+
+### Añadido
+- **Contenidos mínimos exigibles (`docs/guia/index.md`):** tabla de contenidos mínimos por unidad y resultado de aprendizaje (`UD1`–`UD9` / `RA1`–`RA9`), condiciones transversales mínimas de calidad y seguridad (`declare(strict_types=1)`, PSR-12/PSR-4, prevención SQLi/XSS) y delimitación frente a los niveles Notable y Excelente.
+
+---
+
 ## [1.0.0] — 2026-12-19
 
 Primera versión estable y completa del portal público de apuntes de **Desarrollo Web en Entorno Servidor (2.º DAW)** con **Zensical** y **GitHub Pages**.

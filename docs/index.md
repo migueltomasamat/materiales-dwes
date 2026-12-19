@@ -8,7 +8,7 @@ hide:
 
 Apuntes, guías prácticas y recursos comunes del módulo **Desarrollo Web en Entorno Servidor** — **2.º de DAW** *(IES Poeta Paco Mollà)*.
 
-**Versión actual:** `v1.0.0` · [Historial de versiones](versiones.md)
+**Versión actual:** `v1.1.0` · [Historial de versiones](versiones.md)
 
 !!! info "Contenidos comunes y gestión de grupo"
     En esta web encontrarás la teoría, los boletines de ejercicios y los recursos técnicos comunes del módulo. Las entregas evaluables, fechas concretas y avisos particulares de cada grupo se gestionan en **Aules**.

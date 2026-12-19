@@ -47,8 +47,27 @@ Adicionalmente, se emplearán pruebas objetivas y ejercicios autoconclusivos que
 
 ## Contenidos mínimos
 
-!!! note "Pendiente de concretar"
-    Apartado reservado para los contenidos mínimos exigibles del módulo.
+Para superar el módulo profesional, el alumnado deberá demostrar el dominio práctico de los siguientes contenidos mínimos (correspondientes al **Nivel 3 · Suficiente** de las [rúbricas de evaluación](resultados-aprendizaje/index.md)):
+
+| Unidad / RA | Contenidos mínimos exigibles |
+| :---: | :--- |
+| **UD1 · [RA1](resultados-aprendizaje/ra1.md)** *(2 %)* | Diferenciar ejecución en cliente y servidor, páginas estáticas frente a dinámicas (SSR vs. SPA) y arquitectura de 3 capas / MVC. Poner en marcha el entorno de trabajo (**Docker**, servidor web Apache/Nginx, **PHP 8.6**, **Composer** e IDE **PhpStorm / VS Code**). |
+| **UD2 · [RA2](resultados-aprendizaje/ra2.md)** *(10 %)* | Aplicar la sintaxis básica de **PHP 8.6** con `declare(strict_types=1)`, variables, tipos escalares y de unión, operadores, ámbitos, inclusión modular (`require`/`include`) e integración limpia de código PHP en HTML. |
+| **UD3 · [RA3](resultados-aprendizaje/ra3.md)** *(20 %)* | Utilizar estructuras de control (`if`/`match`, bucles `for`/`foreach`), **arrays indexados y asociativos**, funciones tipadas, procesamiento de formularios web (`$_GET`/`$_POST`) con validación y saneamiento (`htmlspecialchars` contra XSS), manejo básico de ficheros/JSON y documentación PHPDoc. |
+| **UD4 · [RA5](resultados-aprendizaje/ra5.md)** *(10 %)* | Separar la presentación de la lógica de negocio (patrón MVC) aplicando **POO en PHP 8.6**: clases, encapsulación, propiedades promocionadas, herencia/interfaces/*traits*, *namespaces* con autocarga **PSR-4** en Composer y gestión de excepciones (`try`/`catch`). |
+| **UD5 · [RA4](resultados-aprendizaje/ra4.md)** *(15 %)* | Mantener el estado y la seguridad básica de una aplicación web: **cookies (`HttpOnly`/`SameSite`)** y **sesiones (`$_SESSION`)**, autenticación con *hash* seguro (**`password_hash`/`password_verify`**, nunca contraseñas en texto plano), control de acceso por roles, depuración con Xdebug y pruebas unitarias básicas con **PHPUnit**. |
+| **UD6 · [RA6](resultados-aprendizaje/ra6.md)** *(10 %)* | Realizar un **CRUD completo y seguro** sobre base de datos relacional (**MariaDB / MySQL** o SQLite) con **PDO**, empleando obligatoriamente **sentencias preparadas (`prepare`/`execute`)** contra inyección SQL, transacciones básicas (`beginTransaction`/`commit`/`rollBack`) y comprensión conceptual del modelo documental NoSQL. |
+| **UD7 · [RA8](resultados-aprendizaje/ra8.md)** *(8 %)* | Construir una funcionalidad web MVC completa con **Laravel 13**: rutas, controladores, vistas **Blade** (o Inertia), migraciones y modelos **Eloquent** con relaciones (evitando consultas N+1 con `with()`), validación mediante *Form Requests*, protección CSRF y autenticación/autorización (**Fortify / Policies**). |
+| **UD8 · [RA7](resultados-aprendizaje/ra7.md)** *(15 %)* | Diseñar, implementar y verificar una **API REST JSON** en Laravel 13 con `JsonResource`, códigos HTTP adecuados (`200`, `201`, `204`, `401`, `403`, `404`, `422`), autenticación por tokens (**Laravel Sanctum**), consumo básico de un servicio web externo (`Http` client o `fetch`) y pruebas funcionales automatizadas (**Pest / PHPUnit**). |
+| **UD9 · [RA9](resultados-aprendizaje/ra9.md)** *(10 %)* | Aislar al menos una regla de negocio en el dominio, generar una consulta agregada/analítica o combinar datos procedentes de un repositorio externo, y justificar medidas básicas de seguridad (OWASP Top 10: SQLi, XSS, CSRF y control de acceso roto) y escalabilidad (índices SQL, caché, colas y *rate limiting*). |
+
+!!! info "Condiciones transversales mínimas"
+    - El código entregado debe ejecutarse sin errores fatales, usar **`declare(strict_types=1)`** y respetar el estilo **PSR-12** y la autocarga **PSR-4**.
+    - **Seguridad básica obligatoria:** prohibido concatenar SQL con entrada del usuario, almacenar contraseñas en texto plano, imprimir HTML sin escapar (`htmlspecialchars` / `{{ }}`) o subir secretos (`.env`) al repositorio Git.
+    - En **UD5–UD9**, las entregas deben superar las pruebas automatizadas básicas (**PHPUnit / Pest**) y mantener separado el código de presentación de la lógica de negocio.
+
+!!! note "Ampliación (niveles Notable y Excelente)"
+    Contenidos como despliegue avanzado en contenedores, consultas MongoDB avanzadas, *queues*/eventos complejos con Horizon/Mailpit, diseño profundo de los 20 patrones de *System Design*, Arquitectura Hexagonal y DDD completos, funciones de ventana SQL avanzadas (`RANK() OVER`), documentación OpenAPI completa y *pipelines* CI/CD forman parte de los niveles **Notable (7–8)** y **Excelente (9–10)** de las rúbricas.
 
 ## Bibliografía recomendada
 
