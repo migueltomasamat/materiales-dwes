@@ -18,4 +18,5 @@ Este repositorio contiene los apuntes públicos del módulo **Desarrollo Web en 
    - Verificar contraste en modo claro **y** oscuro (por ejemplo, texto oscuro sobre botones verdes claros en modo oscuro).
 5. **Recursos locales:** no enlazar imágenes a servidores externos (como `aitor-medrano.github.io`); descargar logos/capturas necesarios en `docs/assets/` o sustituir diagramas por figuras interactivas propias.
 6. **Exportación a PDF:** el sitio incluye botón de impresión/PDF en el header (`docs/javascripts/pdf-export.js`) y reglas `@media print` en `docs/stylesheets/extra.css` (cambia automáticamente a tema claro y abre `<details>` al imprimir). También se pueden generar PDFs por lotes desde consola usando el script `export_pdf.py` de la skill global `apuntes-fp-zensical`.
-7. **Compilación y despliegue:** antes de hacer `commit` y `push` a `main`, verificar siempre con `uvx zensical build --clean` (`No issues found`).
+7. **Control de versiones (SemVer):** la versión vigente se mantiene sincronizada en `VERSION`, `CHANGELOG.md`, `docs/versiones.md`, `docs/index.md` y `copyright` de `zensical.toml`, etiquetando cada publicación relevante en Git (`git tag -a vX.Y.Z -m "..."`).
+8. **Compilación y despliegue:** antes de hacer `commit` y `push` a `main`, verificar siempre con `uvx zensical build --clean` (`No issues found`).

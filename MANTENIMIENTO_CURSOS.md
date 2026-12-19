@@ -8,6 +8,7 @@ Este documento recopila todos los elementos del repositorio que **cambian de un 
 
 | Variable | Valor actual | Dónde aparece / qué revisar al cambiar de curso |
 | :--- | :--- | :--- |
+| **Versión de los apuntes (SemVer)** | **`1.0.0`** (`v1.0.0`) | `VERSION`, `CHANGELOG.md`, `docs/versiones.md`, `docs/index.md`, `zensical.toml` (`copyright`) y etiqueta Git `vX.Y.Z` |
 | **Curso escolar** | `2026-2027` (`26-27`) | `docs/index.md`, `docs/guia/index.md`, enlaces al proyecto de clase |
 | **Versión de PHP** | **`8.6`** (`php:8.6-apache`, `php:8.6-fpm`) | `docs/temario/ud01/index.md`..`ud09/index.md`, `docs/ejercicios/ud03.md`..`ud09.md`, `docs/assets/ud01/Dockerfile.txt`, `docs/assets/ud01/proyecto.zip`, `docs/assets/ud01..ud09/*.html` |
 | **Versión de Laravel** | **`13.x`** (PHP 8.3–8.6 · Sail + PostgreSQL 18 + Redis + Mailpit) | `docs/temario/ud07/index.md`..`ud09/index.md`, `docs/ejercicios/ud07.md`..`ud09.md`, `docs/assets/ud07..ud09/*.html` |

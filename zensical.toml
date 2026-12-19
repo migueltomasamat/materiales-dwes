@@ -2,6 +2,7 @@
 site_name = "Desarrollo Web en Entorno Servidor"
 site_description = "Apuntes y materiales docentes de Desarrollo Web en Entorno Servidor (2.º DAW)"
 site_url = "https://migueltomasamat.github.io/materiales-dwes/"
+copyright = "Desarrollo Web en Entorno Servidor (2.º DAW) · Versión 1.0.0"
 
 repo_url = "https://github.com/migueltomasamat/materiales-dwes"
 repo_name = "migueltomasamat/materiales-dwes"
